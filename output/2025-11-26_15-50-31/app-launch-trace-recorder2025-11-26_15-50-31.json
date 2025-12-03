@@ -1,0 +1,33 @@
+{
+   "traceRecords": [
+      {
+         "iteration": 1,
+         "startTs": 1.7641902314057805e+18,
+         "endTs": 1.764190231594896e+18,
+         "traceName": "Warm_Start_To_First_Frame",
+         "pid": 13992,
+         "timestamp": null,
+         "processName": "com.amazondeveloper.vegaworkshopfortvapps.main"
+      },
+      {
+         "iteration": 2,
+         "startTs": 1.7641902482217405e+18,
+         "endTs": 1.7641902485273935e+18,
+         "traceName": "Warm_Start_To_First_Frame",
+         "pid": 18202,
+         "timestamp": null,
+         "processName": "com.amazondeveloper.vegaworkshopfortvapps.main"
+      },
+      {
+         "iteration": 3,
+         "startTs": 1.76419026531041e+18,
+         "endTs": 1.76419026566178e+18,
+         "traceName": "Warm_Start_To_First_Frame",
+         "pid": 18666,
+         "timestamp": null,
+         "processName": "com.amazondeveloper.vegaworkshopfortvapps.main"
+      }
+   ],
+   "activityRecords": [],
+   "cpuRecords": []
+}
