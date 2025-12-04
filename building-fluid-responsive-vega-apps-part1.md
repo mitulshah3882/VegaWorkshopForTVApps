@@ -15,9 +15,9 @@ Building performant apps follows three steps: **measure**, **debug**, and **opti
 
 Before diving into tooling & examples, let's understand what we're measuring. Vega Dev Tooling provides several KPIs (Key Performance Indicators) that directly correlate with user-perceived fluidity and responsiveness.
 
-### Input Latency Metrics
+### Responsiveness Metrics
 
-Vega measures several input latency metrics that capture different aspects of responsiveness:
+These metrics measure how quickly your app reacts to user input.
 
 **App Event Response Time - Focus**
 
@@ -35,35 +35,15 @@ Vega measures several input latency metrics that capture different aspects of re
 
 **Guideline:** < 100 milliseconds
 
-### Consecutive Frame Drops (UI)
-
-**What it measures:** The number of instances where your app drops 3 or more (or 5 or more) consecutive frames during UI interactions like scrolling and navigation.
-
-**Why it matters:** A single dropped frame might go unnoticed, but when frames drop consecutively, users see visible stuttering and jank. The UI appears to "hitch" or jump rather than scroll smoothly. This is often more noticeable than an equivalent number of frames dropped sporadically.
-
-**Metrics tracked:**
-- **3+ Consecutive Dropped Frames**: Noticeable stuttering
-- **5+ Consecutive Dropped Frames**: Significant disruption
-
-**Guideline:** Aim for zero instances of 5+ consecutive drops; minimize 3+ drops
-
-### Consecutive Delayed Events
+**5+ Consecutive Delayed Events**
 
 **What it measures:** The number of instances where 5 or more consecutive focus events experience significant delay in processing.
 
 **Why it matters:** When multiple focus events are delayed in sequence, users experience a "laggy" feel where the focus indicator trails behind their button presses. This is particularly noticeable during rapid D-pad navigation.
 
-**Guideline:** Aim for zero instances of 5+ consecutive delayed events
+**Guideline:** Aim for zero instances
 
-### UI Fluidity Percentage
-
-**What it measures:** The percentage of frames successfully rendered during on-screen UI interactions. This represents overall smoothness during scrolling, navigation, and animations.
-
-**Why it matters:** This is your high-level indicator of UI smoothness. A fluidity percentage below 99% means users are experiencing dropped frames during interaction.
-
-**Guideline:** > 99%
-
-### Time to First Video Frame (TTFVF)
+**Time to First Video Frame (TTFVF)**
 
 **What it measures:** The complete end-to-end time from when a user presses "Play" to when the first video frame renders on screen. This includes input event processing, network requests, video buffering, media player initialization, and first frame rendering.
 
@@ -72,16 +52,48 @@ Vega measures several input latency metrics that capture different aspects of re
 **Guideline:** < 2500 milliseconds
 
 **Micro KPIs for TTFVF:**
-- **Time to player start**: Measures the time to create the media player instance (available for Vega Media Player in VegaScript projects)
+- **Time to player start**: Measures the time to create the media player instance
 - **Player start to first video frame**: Measures the time from media player instance creation to when the first video frame appears
 
-### Video Fluidity and Consecutive Frame Drops
+### Fluidity Metrics
 
-**What it measures:** Similar to UI fluidity, but specifically for video playback. Video fluidity percentage indicates how smoothly video plays at its intended frame rate. Consecutive frame drop counts track instances of 3+ or 5+ frames dropped in sequence during playback.
+These metrics measure how smooth your app's animations, scrolling, and video playback appear.
+
+**UI Fluidity Percentage**
+
+**What it measures:** The percentage of frames successfully rendered during on-screen UI interactions. This represents overall smoothness during scrolling, navigation, and animations.
+
+**Why it matters:** This is your high-level indicator of UI smoothness. A fluidity percentage below 99% means users are experiencing dropped frames during interaction.
+
+**Guideline:** > 99%
+
+**Consecutive Dropped Frames (UI)**
+
+**What it measures:** The number of instances where your app drops 3 or more (or 5 or more) consecutive frames during UI interactions like scrolling and navigation.
+
+**Why it matters:** A single dropped frame might go unnoticed, but when frames drop consecutively, users see visible stuttering and jank. The UI appears to "hitch" or jump rather than scroll smoothly.
+
+**Metrics tracked:**
+- **3+ Consecutive Dropped Frames**: Noticeable stuttering
+- **5+ Consecutive Dropped Frames**: Significant disruption
+
+**Guideline:** Aim for zero instances of 5+ consecutive drops; minimize 3+ drops
+
+**Video Fluidity Percentage**
+
+**What it measures:** How smoothly video plays at its intended frame rate.
 
 **Why it matters:** For streaming apps, smooth video playback is the core experience. Dropped frames during playback create visible artifacts, stuttering, and degraded perceived quality.
 
-**Guideline:** Video fluidity > 99%
+**Guideline:** > 99%
+
+**Consecutive Dropped Frames (Video)**
+
+**What it measures:** Instances of 3+ or 5+ frames dropped in sequence during video playback.
+
+**Why it matters:** Consecutive frame drops during video are more noticeable than sporadic drops and significantly degrade the viewing experience.
+
+**Guideline:** Minimize all instances
 
 ## Getting Started with Vega Developer Tools
 
@@ -143,6 +155,49 @@ These traces capture:
 - JavaScript execution, rendering, and network calls
 - Frame timing data for identifying exactly when and why frames dropped
 - Thread activity showing scheduling and blocking
+
+#### Adding Custom Traces to Your App
+
+While Vega automatically captures system-level traces, adding custom trace points to your code enables much deeper debugging. Without custom traces, you'll see *that* something is slow, but not *which specific function* is causing the problem.
+
+Use React Native's `Systrace` API to instrument key areas of your code:
+
+```tsx
+import {Systrace} from 'react-native';
+
+const FocusableElement = ({onFocus, children, ...props}) => {
+  const [isFocused, setIsFocused] = useState(false);
+
+  const focusHandler = () => {
+    Systrace.beginEvent('MyApp:FocusableElement:onFocus');
+    
+    setIsFocused(true);
+    onFocus?.();
+    
+    Systrace.endEvent();
+  };
+
+  return (
+    <Pressable onFocus={focusHandler} {...props}>
+      {children}
+    </Pressable>
+  );
+};
+```
+
+**Where to add traces:**
+- Focus and blur handlers (for navigation performance)
+- Data fetching and processing functions
+- Render methods of complex components
+- Any code you suspect might be slow
+
+**Important:** Every `Systrace.beginEvent()` must have a corresponding `Systrace.endEvent()`. If traces appear incomplete in Perfetto, check that early returns or exceptions don't prevent `endEvent()` from executing.
+
+After adding traces, rebuild your app with a Release configuration and run your KPI tests. Your custom traces will appear in Perfetto alongside system traces, making it easy to correlate your code execution with frame timing.
+
+For detailed guidance on recording and analyzing traces, see [Inspect Traces](https://developer.amazon.com/docs/vega/latest/inspect-traces.html).
+
+#### Locating Trace Files
 
 After running a KPI test, trace files are saved in your project's `generated/` directory:
 
