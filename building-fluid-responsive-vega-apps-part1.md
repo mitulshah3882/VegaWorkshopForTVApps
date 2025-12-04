@@ -2,14 +2,14 @@
 
 ## Introduction
 
-When users pick up their Fire TV remote, they expect instant feedback. Press a button, see a response. Scroll through content, watch it glide smoothly. Hit play, and the video starts seamlessly. This isn't just about raw performance metrics — it's about how the app *feels*.
+Users have come to expect apps to be smooth and responsive. When they navigate with a remote, the UI should react instantly. When they scroll through content, it should glide without stuttering. When they hit play, video should start seamlessly. Sluggish navigation, stuttering scrolls, or delayed video playback create friction that drives users away. This isn't just about raw performance metrics — it's about how the app *feels*.
 
-I'd like to focus on two qualities that make a great app: **fluidity** and **responsiveness**.
+In this blog, we’ll focus on two qualities that make a great app: **fluidity** and **responsiveness**.
 
 - **Responsiveness** means the app reacts immediately when users interact with it. There's little-to-no perceptible delay between pressing a D-pad button and seeing the UI update.
 - **Fluidity** means animations, scrolling, and video playback are smooth and consistent—free from stutters, jank, or dropped frames.
 
-This two-part series walks through how to measure and optimize fluidity and responsiveness in your VegaScript (React Native) apps using the integrated developer tools in Vega Studio. In Part 1, we'll cover the key metrics and how to get started with the tooling. In [Part 2](building-fluid-responsive-vega-apps-part2.md), we'll dive into hands-on examples showing how to identify and fix common performance issues.
+Building performant apps follows three steps: **measure**, **debug**, and **optimize**. This two-part series walks through that process for fluidity and responsiveness in your VegaScript (React Native) apps using Vega Studio's integrated developer tools. In Part 1, we cover how to **measure**: understanding the key metrics and running the KPI Visualizer. In [Part 2](building-fluid-responsive-vega-apps-part2.md), we tackle **debug** and **optimize**: going through code examples, using Perfetto traces to identify root causes and applying targeted optimizations.
 
 ## Understanding the Key Metrics
 
