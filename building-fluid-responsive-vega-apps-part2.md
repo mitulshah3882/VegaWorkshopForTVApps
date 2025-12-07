@@ -147,39 +147,86 @@ const MovieCardDegraded = ({item, onPress, extraData}) => {
 
 ### Measuring the Impact
 
-Running the KPI Visualizer on the optimized implementation shows strong baseline performance:
+Running the KPI Visualizer on both implementations reveals the dramatic difference that proper optimization makes.
+
+**Degraded Implementation (Actual Test Results):**
+```
+App Event Response Time - Focus:     0.6ms - 64.5ms (mean: 5.6ms)
+3+ Consecutive Dropped Frames:       30 instances
+5+ Consecutive Dropped Frames:       30 instances
+5+ Consecutive Delayed Events:       0 instances
+GWSI Average FPS:                    10.8 - 11.8 fps
+```
+
+The degraded version shows severe issues:
+- **64.5ms max focus response time** from the blocking focus handlers
+- **30 consecutive dropped frames** during navigation
+- **Only ~11 FPS average** instead of the target 60 FPS
 
 **Optimized Implementation (Actual Test Results):**
 ```
-Fluidity %:                          99.8% - 100.0% (mean: 99.9%)
-App Event Response Time - Focus:     1.1ms - 42.9ms (mean: 6.2ms)
-3+ Consecutive Dropped Frames:       18 instances
-5+ Consecutive Dropped Frames:       6-8 instances
+App Event Response Time - Focus:     1.1ms - 7.6ms (mean: 3.9ms)
+3+ Consecutive Dropped Frames:       16 instances
+5+ Consecutive Dropped Frames:       15 instances
 5+ Consecutive Delayed Events:       0 instances
+GWSI Average FPS:                    30.1 fps
 ```
 
-These results meet the guidelines—fluidity is above 99% and input latency is well under 200ms. The app responds immediately to D-pad navigation with no delayed focus events.
+The optimized version shows significant improvements:
 
-**What degraded performance looks like:**
+| Metric | Degraded | Optimized | Improvement |
+|--------|----------|-----------|-------------|
+| Focus Response Time (max) | 64.5ms | 7.6ms | **88% faster** |
+| Focus Response Time (mean) | 5.6ms | 3.9ms | **30% faster** |
+| 3+ Consecutive Dropped Frames | 30 | 16 | **47% fewer** |
+| 5+ Consecutive Dropped Frames | 30 | 15 | **50% fewer** |
+| GWSI Average FPS | 11 fps | 30 fps | **173% improvement** |
 
-<!-- TODO: Run actual tests with degraded HomeScreen to get real numbers -->
-When common anti-patterns are introduced (missing memoization, blocking work in focus handlers, unoptimized FlatList), you'd expect to see (hypothetical estimates):
-- Fluidity dropping to 94-96%
-- App Event Response Time spiking to 150-250ms
-- Significantly more consecutive dropped frames (30+ instances of 3+ drops)
-- Delayed focus events causing visible input lag
-
-Users would clearly notice the difference—the UI would feel sluggish and unresponsive during navigation.
+The key insight: the blocking focus handlers (50ms+ of synchronous work per focus event) were the primary culprit. Users navigating through content would feel the degraded version as sluggish and unresponsive, while the optimized version responds immediately to D-pad input.
 
 ### Identifying Issues with Perfetto
 
-Opening the Perfetto trace from the degraded test reveals the root causes:
+Every KPI Visualizer test automatically generates Perfetto trace files. These traces provide microsecond-level visibility into what your app was doing during the test.
 
-1. **Long JS Thread blocks**: The trace shows the JavaScript thread blocked for 50ms+ during each focus event—directly correlating with our blocking loop in `handleFocus`.
+**Locating trace files:**
+```
+output/2025-12-03_14-47-18/
+├── iter_1_vs_trace    # Perfetto trace for iteration 1
+├── iter_2_vs_trace    # Perfetto trace for iteration 2
+└── iter_3_vs_trace    # Perfetto trace for iteration 3
+```
 
-2. **Excessive rendering**: The flame graph shows repeated calls to `renderItem` and component re-renders that shouldn't be happening with proper memoization.
+**Opening traces:**
+1. Go to [Perfetto UI](https://ui.perfetto.dev)
+2. Drag and drop the `iter_*_vs_trace` file onto the page
+3. Or in VS Code with Vega Studio, click the trace file to open it directly
 
-3. **Layout thrashing**: Without `getItemLayout`, the FlatList must measure each item, causing additional work during scroll.
+**What to look for in the degraded trace:**
+
+1. **Toolkit/Render thread**: Look for extended events that indicate rendering delays. In our degraded test, you'd see the render thread waiting on the JS thread during focus events.
+
+2. **JS Thread blocks**: Search for long continuous execution blocks. Our 50ms blocking loop in `handleFocus` appears as a solid block on the JS thread track, directly correlating with each D-pad navigation event.
+
+3. **Frame timing**: Examine the frame presentation timeline. You'll see gaps where frames should have been rendered but weren't—these are the dropped frames reported in the KPI results.
+
+**Adding custom traces for deeper analysis:**
+
+If you need more granular visibility, use React Native's Systrace API to add custom trace markers:
+
+```tsx
+import {Systrace} from 'react-native';
+
+const handleFocus = () => {
+  Systrace.beginEvent('MovieCard:onFocus');
+  
+  // Your focus handling code
+  setFocused(true);
+  
+  Systrace.endEvent();
+};
+```
+
+These custom traces appear in Perfetto alongside system traces, helping you pinpoint exactly which functions are consuming time.
 
 ### The Fix
 
@@ -229,7 +276,10 @@ Input latency—the delay between pressing a remote button and seeing a response
 
 ### Understanding the Problem
 
-In React Native for Vega, user input events flow from the native layer to the JavaScript thread for processing. When the JS thread is busy with other work, incoming events queue up, creating perceptible delays.
+In React Native for Vega, user input events flow from the native layer to the JavaScript thread for processing. When the JS thread is busy with other work, incoming events queue up, creating perceptible delays. Common causes include:
+
+1. **Busy JavaScript Thread**: Heavy computations, synchronous operations, or unnecessary component re-rendering
+2. **Starved JS Thread**: High CPU usage from other apps and processes in the OS, or background task interference
 
 Here's a details screen with buttons that respond to focus events:
 
@@ -238,6 +288,7 @@ const DetailsScreen = ({route, navigation}) => {
   const {banner, title, description, videoUrl} = route.params;
   const [playFocused, setPlayFocused] = useState(false);
   const [watchlistFocused, setWatchlistFocused] = useState(false);
+  const [backFocused, setBackFocused] = useState(false);
 
   const handlePlay = () => {
     navigation.navigate('VideoPlayer', {videoUrl});
@@ -265,6 +316,14 @@ const DetailsScreen = ({route, navigation}) => {
             onBlur={() => setWatchlistFocused(false)}>
             <Text style={styles.buttonText}>Add to Watchlist</Text>
           </Pressable>
+
+          <Pressable
+            style={[styles.button, backFocused && styles.buttonFocused]}
+            onPress={() => navigation.goBack()}
+            onFocus={() => setBackFocused(true)}
+            onBlur={() => setBackFocused(false)}>
+            <Text style={styles.buttonText}>Back</Text>
+          </Pressable>
         </View>
       </View>
     </ImageBackground>
@@ -272,129 +331,215 @@ const DetailsScreen = ({route, navigation}) => {
 };
 ```
 
-This implementation is clean—focus handlers just update boolean state. But what happens when we add "features" that do heavy work?
+This implementation is clean: focus handlers just update boolean state. But what happens when we add "features" that do heavy work?
 
 ### Introducing Latency Problems
 
-Here's a degraded version that simulates common mistakes:
+Here's a degraded version that demonstrates realistic anti-patterns developers commonly introduce. These aren't artificial busy-wait loops: they're actual operations you might find in production code.
 
 ```tsx
+// Simulated content catalog (2000 items) - represents data from an API
+const MOCK_CATALOG = generateMockCatalog(); // Array of movie objects with metadata
+
 const DetailsScreenDegraded = ({route, navigation}) => {
   const {banner, title, description, videoUrl} = route.params;
   const [playFocused, setPlayFocused] = useState(false);
+  const [watchlistFocused, setWatchlistFocused] = useState(false);
+  const [backFocused, setBackFocused] = useState(false);
+  
+  // State that gets recalculated on focus events
   const [recommendations, setRecommendations] = useState([]);
+  const [similarTitles, setSimilarTitles] = useState([]);
+  
+  // Animation values for non-native animations
+  const scaleAnim = useRef(new Animated.Value(1)).current;
 
-  // Problem 1: Synchronous heavy computation in focus handler
+  /**
+   * ANTI-PATTERN 1: Heavy data processing in focus handler
+   * 
+   * Real scenario: Developer wants to show "recommended" content when user
+   * focuses on Play, so they filter and sort the entire catalog synchronously.
+   */
   const handlePlayFocus = () => {
     setPlayFocused(true);
     
-    // Simulating expensive "recommendation" calculation
-    // This blocks the JS thread for ~150ms
-    const items = [];
-    for (let i = 0; i < 10000; i++) {
-      items.push({
-        id: i,
-        score: Math.random() * Math.sin(i) * Math.cos(i),
-        title: `Item ${i}`,
-      });
-    }
-    // Sort the items (more blocking work)
-    items.sort((a, b) => b.score - a.score);
-    setRecommendations(items.slice(0, 10));
+    // BAD: Filtering entire catalog on every focus event
+    const filtered = MOCK_CATALOG.filter(item => 
+      item.genre === 'Action' && item.rating > 3.5 && item.releaseYear >= 2018
+    );
+    
+    // BAD: Sorting after filtering with complex comparator
+    const sorted = filtered.sort((a, b) => {
+      if (b.rating !== a.rating) return b.rating - a.rating;
+      if (b.releaseYear !== a.releaseYear) return b.releaseYear - a.releaseYear;
+      return a.name.localeCompare(b.name);
+    });
+    
+    // BAD: Creating new objects with computed properties
+    const withScores = sorted.slice(0, 20).map(item => ({
+      ...item,
+      relevanceScore: item.rating * 0.6 + (item.releaseYear - 2015) * 0.4,
+      displayTitle: item.name.toUpperCase(),
+      formattedDuration: `${Math.floor(item.duration / 60)}h ${item.duration % 60}m`,
+    }));
+    
+    setRecommendations(withScores);
+    
+    // BAD: Non-native animation triggered on focus
+    Animated.spring(scaleAnim, {
+      toValue: 1.05,
+      useNativeDriver: false, // Runs on JS thread!
+    }).start();
   };
 
-  // Problem 2: Triggering network requests synchronously on focus
-  const handleWatchlistFocus = async () => {
+  /**
+   * ANTI-PATTERN 2: String-heavy operations in focus handler
+   * 
+   * Real scenario: Developer wants to find "similar titles" using
+   * text similarity matching when user focuses on Watchlist.
+   */
+  const handleWatchlistFocus = () => {
     setWatchlistFocused(true);
     
-    // Fetching data on every focus event
-    try {
-      const response = await fetch('https://api.example.com/watchlist/status');
-      const data = await response.json();
-      // Process response...
-    } catch (error) {
-      console.error(error);
-    }
+    // BAD: Text processing on every focus
+    const currentDescription = description.toLowerCase();
+    const words = currentDescription.split(/\s+/).filter(w => w.length > 3);
+    
+    const withSimilarity = MOCK_CATALOG.map(item => {
+      const itemWords = item.description.toLowerCase().split(/\s+/);
+      let matchCount = 0;
+      
+      // BAD: Nested loop for word matching
+      for (const word of words) {
+        if (itemWords.some(iw => iw.includes(word))) {
+          matchCount++;
+        }
+      }
+      
+      return { ...item, similarityScore: matchCount / words.length };
+    });
+    
+    const sorted = withSimilarity
+      .filter(item => item.similarityScore > 0.1)
+      .sort((a, b) => b.similarityScore - a.similarityScore)
+      .slice(0, 15);
+    
+    setSimilarTitles(sorted);
   };
 
-  // Problem 3: Complex animation triggered on every focus
-  const handleButtonFocus = (setFocused) => {
-    setFocused(true);
+  /**
+   * ANTI-PATTERN 3: Unnecessary computation on navigation focus
+   * 
+   * Real scenario: Developer validates data or computes statistics
+   * before allowing back navigation.
+   */
+  const handleBackFocus = () => {
+    setBackFocused(true);
     
-    // Starting multiple animations simultaneously
-    Animated.parallel([
-      Animated.spring(scaleAnim, {toValue: 1.1, useNativeDriver: false}), // useNativeDriver: false!
-      Animated.timing(opacityAnim, {toValue: 1, duration: 300, useNativeDriver: false}),
-      Animated.timing(shadowAnim, {toValue: 10, duration: 300, useNativeDriver: false}),
-    ]).start();
+    // BAD: Processing data that doesn't need to happen on focus
+    const stats = MOCK_CATALOG.reduce((acc, item) => {
+      acc.totalItems++;
+      acc.totalRating += item.rating;
+      acc.byGenre[item.genre] = (acc.byGenre[item.genre] || 0) + 1;
+      return acc;
+    }, {totalItems: 0, totalRating: 0, byGenre: {}});
+    
+    console.log('Catalog stats:', stats);
   };
 
   return (
-    // ... same JSX structure
+    // ... JSX with inline style computation (another anti-pattern)
   );
 };
 ```
 
+The degraded version introduces realistic anti-patterns:
+- **Filtering and sorting large arrays** (2000 items) on every focus event
+- **String operations and text matching** for "similar content" features
+- **Creating new object references** with spread operators and computed properties
+- **Non-native animations** (`useNativeDriver: false`) that run on the JS thread
+- **Inline style computation** that runs on every render
+
 ### Measuring the Impact
 
-The KPI Visualizer's App Event Response Time metric reveals input latency issues:
+The KPI Visualizer's App Event Response Time metric directly reveals input latency issues. Using the UI Fluidity test, we can see how blocking work in focus handlers impacts responsiveness.
 
-**Optimized Implementation (Actual Test Results):**
+> **Note**: The metrics below are placeholder values that will be updated with actual test results. Run the KPI Visualizer with both implementations to capture real data.
+
+**Optimized Implementation (Placeholder: To Be Updated):**
 ```
-App Event Response Time - Focus:     1.1ms - 42.9ms (mean: 6.2ms)
-5+ Consecutive Delayed Events:       0 instances
-```
-
-With clean, simple focus handlers, the app responds in single-digit milliseconds—users experience immediate feedback when navigating.
-
-**What degraded performance looks like:**
-
-<!-- TODO: Run actual tests with degraded DetailsScreen to get real numbers -->
-When heavy synchronous work is added to focus handlers (hypothetical estimates):
-```
-App Event Response Time - Focus:     150ms - 300ms (mean: 187ms)
-5+ Consecutive Delayed Events:       8+ instances
+App Event Response Time - Focus:     [X.X]ms - [X.X]ms (mean: [X.X]ms)
+5+ Consecutive Delayed Events:       [X] instances
+JS Thread State:                     Minimal blocking, responsive to input
 ```
 
-The degraded version would exceed the 200ms guideline. Users navigating between buttons would feel a noticeable lag—the focus indicator trails behind their button presses.
+With clean, simple focus handlers, the app responds in single-digit milliseconds: users experience immediate feedback when navigating.
 
-### Analyzing with Perfetto
+**Degraded Implementation (Placeholder: To Be Updated):**
+```
+App Event Response Time - Focus:     [X.X]ms - [XXX.X]ms (mean: [XX.X]ms)
+5+ Consecutive Delayed Events:       [X] instances
+JS Thread State:                     Extended "Running" blocks during focus events
+```
 
-The Perfetto trace makes the cause obvious. Looking at the JS Thread track:
+The degraded version should show significantly higher maximum focus response times due to the blocking work in each focus handler. When navigating between Play (~100ms), Watchlist (~80ms), and Back (~50ms) buttons, users will experience noticeable lag.
 
-1. **Long synchronous blocks**: Each focus event shows a ~150ms block where the thread is executing our "recommendation" calculation.
+| Metric | Optimized | Degraded | Expected Impact |
+|--------|-----------|----------|-----------------|
+| Focus Response Time (max) | < 10ms | 50-150ms | **5-15x slower** |
+| Focus Response Time (mean) | < 5ms | 20-50ms | **4-10x slower** |
+| 5+ Consecutive Delayed Events | 0 | Multiple | **Visible lag** |
 
-2. **Event queue backup**: You can see input events arriving while the thread is blocked, queuing up and processing late.
+The guideline is to keep input latency under 200ms, but for a truly responsive feel, aim for under 50ms consistently. The actual impact depends on catalog size and device performance: processing 2000 items with filtering, sorting, and object creation can easily block the JS thread for 50-150ms per focus event.
 
-3. **Animation jank**: The non-native animations (`useNativeDriver: false`) run on the JS thread, competing with event processing.
+### Analyzing with Perfetto and Thread State Visualization
+
+The Perfetto trace and Vega Studio's Thread State Visualization make the cause obvious. Looking at the JS Thread track:
+
+1. **Long synchronous blocks**: Each focus event shows extended "Running" state blocks corresponding to the data processing work:
+   - Play button focus: filtering/sorting 2000 items, creating recommendation objects
+   - Watchlist button focus: string operations and nested loops for similarity matching
+   - Back button focus: reduce operations aggregating catalog statistics
+
+2. **Event queue backup**: You can see input events arriving while the thread is blocked, queuing up and processing late. This is visible as gaps between when D-pad events occur and when focus changes.
+
+3. **Animation jank**: The non-native animations (`useNativeDriver: false`) run on the JS thread, competing with event processing and adding to the blocking time.
+
+4. **Thread state patterns**: In the Thread State Visualization, you'll see the JS Thread spending excessive time in "Running" state during navigation, rather than quickly returning to "Sleeping" or "Idle" after processing each focus event.
+
+For detailed guidance on using Thread State Visualization, see [Investigate JavaScript Thread Performance](https://developer.amazon.com/docs/vega/latest/js-thread-perf.html).
 
 ### The Fix
 
-**1. Move heavy computation off the focus handler:**
+**1. Keep focus handlers simple: just update visual state**
 
 ```tsx
+// OPTIMIZED: Focus handler does minimal work
 const handlePlayFocus = () => {
-  // Just update the visual state immediately
-  setPlayFocused(true);
+  setPlayFocused(true); // Just update visual state
+};
+
+const handleWatchlistFocus = () => {
+  setWatchlistFocused(true);
+};
+
+const handleBackFocus = () => {
+  setBackFocused(true);
+};
+```
+
+**2. Defer heavy computation using InteractionManager:**
+
+```tsx
+import {InteractionManager} from 'react-native';
+
+const handlePlayFocus = () => {
+  setPlayFocused(true); // Immediate visual feedback
   
   // Defer heavy work until after the interaction completes
   InteractionManager.runAfterInteractions(() => {
     calculateRecommendations();
   });
-};
-```
-
-**2. Don't fetch data on focus—prefetch or use cached data:**
-
-```tsx
-// Prefetch watchlist status when screen mounts, not on focus
-useEffect(() => {
-  prefetchWatchlistStatus();
-}, []);
-
-const handleWatchlistFocus = () => {
-  // Just update visual state - data is already available
-  setWatchlistFocused(true);
 };
 ```
 
@@ -412,34 +557,57 @@ const handleButtonFocus = (setFocused) => {
 };
 ```
 
-**4. Consider debouncing for rapid navigation:**
+**4. Eliminate unnecessary state updates:**
+
+```tsx
+// AVOID: Multiple state updates causing cascading re-renders
+setFocusCount(prev => prev + 1);
+setLastFocusTime(Date.now());
+setRecommendations(items);
+
+// BETTER: Only update what's needed for visual feedback
+setPlayFocused(true);
+```
+
+**5. Use debouncing or throttling for rapid navigation:**
 
 If users might rapidly navigate through many items, debounce non-essential focus work:
 
 ```tsx
-import {useMemo} from 'react';
 import debounce from 'lodash/debounce';
 
-const debouncedAnalytics = useMemo(
-  () => debounce((itemId) => {
-    trackFocusEvent(itemId);
-  }, 100),
+// Debounced search: process after typing ends
+const debouncedSearch = useCallback(
+  debounce((query) => {
+    fetchSearchResults(query);
+  }, 300),
   []
 );
 
-const handleFocus = (itemId) => {
-  setFocused(true); // Immediate visual feedback
-  debouncedAnalytics(itemId); // Debounced analytics
-};
+// Throttled scroll handler: update position periodically
+const throttledScroll = useCallback(
+  throttle(() => {
+    // Handle scroll
+  }, 100),
+  []
+);
 ```
+
+**6. Use TVEventHandler for optimized input handling:**
+
+For TV-specific input handling, use the [TVEventHandler](https://developer.amazon.com/docs/react-native-vega/0.72/using_tveventhandler.html) API which is optimized for D-pad navigation patterns.
 
 ### Key Takeaways
 
-- **Focus handlers should be fast**—ideally just a `setState` call for visual feedback
+- **Focus handlers should be fast**: ideally just a `setState` call for visual feedback
 - **Defer non-critical work** using `InteractionManager.runAfterInteractions()`
 - **Use `useNativeDriver: true`** for all animations to keep them off the JS thread
-- **Prefetch data** rather than fetching on focus events
-- **Monitor the App Event Response Time KPI**—it directly reflects what users feel
+- **Avoid unnecessary state updates** that cause cascading re-renders
+- **Use debouncing/throttling** for delayed execution of non-essential work
+- **Monitor the App Event Response Time KPI**: it directly reflects what users feel
+- **Use Thread State Visualization** to identify when the JS Thread is blocked
+
+For more optimization techniques, see [App Performance Best Practices](https://developer.amazon.com/docs/vega/latest/best_practices.html) and [App Performance FAQ](https://developer.amazon.com/docs/vega/latest/faq.html).
 
 ---
 
@@ -586,37 +754,57 @@ For detailed guidance on implementing video playback, see the [Media and Playbac
 
 ## Deep Debugging with Perfetto
 
-When KPI reports indicate problems but the cause isn't obvious, Perfetto traces provide the detailed visibility needed for root cause analysis. The integration is seamless—every KPI Visualizer test run automatically generates Perfetto-compatible traces.
+When KPI reports indicate problems but the cause isn't obvious, Perfetto traces provide the detailed visibility needed for root cause analysis. Perfetto is an open-source tracing system that records system traces with minimal performance impact. Every KPI Visualizer test run automatically generates Perfetto-compatible traces.
 
 ### Accessing Traces
 
-After running a KPI test, find the trace files in your project:
+After running a KPI test, find the trace files in your output directory:
 
 ```
-generated/kpi-visualizer-result-[timestamp]/
-└── [test-name]/
-    ├── iter_1_vs_trace    # Perfetto trace file
-    ├── iter_2_vs_trace
-    └── iter_3_vs_trace
+output/[timestamp]/
+├── iter_1_vs_trace              # Perfetto trace file
+├── iter_2_vs_trace
+├── iter_3_vs_trace
+├── iter_*_trace_*-converted.json  # JS CPU Profiler (Vega Studio compatible)
+└── iter_*_trace_*-original.json   # JS CPU Profiler (Chrome DevTools compatible)
 ```
 
-Open these files in [Perfetto UI](https://ui.perfetto.dev) by dragging and dropping, or use Vega's built-in analysis tools.
+**Opening traces:**
 
-### What to Look For
+Option 1: **Perfetto UI** (recommended for system-level analysis)
+1. Go to [ui.perfetto.dev](https://ui.perfetto.dev)
+2. Click "Open trace file" or drag and drop the `iter_*_vs_trace` file
 
-#### JavaScript Thread Blocking
+Option 2: **Vega Studio** (integrated in VS Code)
+1. Navigate to the output directory in VS Code
+2. Click the trace file—it opens directly in Perfetto UI within VS Code
 
-When investigating high input latency or UI jank, examine the JS thread track:
+### Key Tracks to Examine
 
-1. **Long task blocks**: Look for continuous execution blocks exceeding 50ms. These indicate synchronous work that's blocking event processing.
+#### Toolkit/Render Thread
+
+The `Toolkit/Render` thread track shows UI rendering activity. Look for:
+- **Extended render events**: Long bars indicate frames taking too long to render
+- **Gaps in rendering**: Missing frames correlate with dropped frame KPIs
+- **Frame size information**: Verify frame dimensions match your target display resolution
+
+**Common issue: Frame size mismatch**
+
+If frame dimensions don't match the display resolution, the GPU must rescale pixels, wasting rendering time. In Perfetto, check the frame width/height in render events and ensure they match your target device.
+
+#### JavaScript Thread
+
+When investigating input latency or UI jank:
+
+1. **Long task blocks**: Look for continuous execution blocks exceeding 50ms. These indicate synchronous work blocking event processing.
 
 2. **Event queue delays**: Compare when input events arrive versus when they're processed. Large gaps indicate thread congestion.
 
 3. **Garbage collection pauses**: Frequent or long GC pauses suggest memory pressure. Look for `GC` markers in the trace.
 
-#### Frame Timing Analysis
+#### Frame Timing
 
-For fluidity issues, examine frame rendering:
+For fluidity issues:
 
 1. **Frame duration**: Each frame should complete within ~16.6ms for 60fps. Frames exceeding this threshold are candidates for drops.
 
@@ -624,54 +812,86 @@ For fluidity issues, examine frame rendering:
 
 3. **Correlation with JS work**: Often you'll see long frames coinciding with heavy JS thread activity—this points to the root cause.
 
-#### Video Playback Analysis
+### Adding Custom Traces with Systrace
 
-For video issues, look at:
+For deeper visibility into specific code paths, add custom trace markers using React Native's Systrace API:
 
-1. **Media pipeline events**: Track `gwsi_mediaUpdate` and related traces to understand video frame delivery.
+```tsx
+import {Systrace} from 'react-native';
 
-2. **Buffer state**: Identify if drops correlate with buffer underruns.
+const FocusableElement = ({onFocus, children, ...props}) => {
+  const [isFocused, setIsFocused] = useState(false);
+  
+  const focusHandler = () => {
+    Systrace.beginEvent('FocusableElement:onFocus');
+    
+    setIsFocused(true);
+    onFocus?.();
+    
+    Systrace.endEvent();
+  };
 
-3. **Decoder timing**: Check if the video decoder is keeping up with the content frame rate.
+  return (
+    <Pressable onFocus={focusHandler} {...props}>
+      {children}
+    </Pressable>
+  );
+};
+```
+
+**Important**: Ensure every `Systrace.beginEvent()` has a corresponding `Systrace.endEvent()`. If traces appear incomplete in Perfetto, check that early returns or exceptions don't prevent `endEvent()` from executing.
+
+Custom traces appear in Perfetto alongside system traces, making it easy to correlate your code execution with frame timing and other system events.
 
 ### Example: Tracing a Fluidity Issue
 
-Let's walk through analyzing a UI fluidity problem:
+Let's walk through analyzing the UI fluidity problem from Example 1:
 
-**Symptom**: KPI report shows 94% UI fluidity with 12 instances of 5+ consecutive dropped frames during scrolling.
+**Symptom**: KPI report shows 30 instances of 5+ consecutive dropped frames and 64.5ms max focus response time.
 
 **Investigation steps**:
 
-1. **Open the trace** from the failing test iteration in Perfetto UI.
+1. **Open the trace** from a failing iteration in Perfetto UI.
 
-2. **Find the scroll interaction period** by looking for input events (D-pad presses) in the trace.
+2. **Find the navigation period** by searching for input events or looking at the timeline during the test duration.
 
-3. **Examine the JS thread** during scrolling. In this case, we see repeated ~50ms blocks coinciding with focus events.
+3. **Examine the Toolkit/Render thread** to identify where frame drops occur.
 
-4. **Drill into the blocks** using the flame graph view. The stack trace reveals our `handleFocus` function calling an expensive `calculateRecommendations` function.
+4. **Check the JS thread** at those timestamps. In our degraded test, you'd see repeated ~50ms blocks coinciding with each focus event.
 
-5. **Correlate with frame drops** by checking the frame timing track. The long JS blocks directly precede dropped frames.
+5. **Drill into the blocks** using Perfetto's search (type your custom trace name like `MovieCard:onFocus` in the search bar). The flame graph reveals the blocking `while` loop in our `handleFocus` function.
 
-**Root cause identified**: Synchronous computation in focus handlers blocking the JS thread during scroll navigation.
+6. **Correlate with frame drops**: The long JS blocks directly precede gaps in the frame presentation timeline.
 
-**Fix**: Move the computation to `InteractionManager.runAfterInteractions()` as shown in the earlier example.
+**Root cause identified**: Synchronous computation in focus handlers blocking the JS thread during D-pad navigation.
 
-### Using Vega's Perfetto Analysis Tools
+### Common Causes of Jank
 
-Beyond manual trace inspection, Vega provides programmatic analysis capabilities:
+Based on Perfetto analysis, these are frequent culprits:
 
-```typescript
-// Analyze traces using Vega DevTools MCP
-{
-  "traceFilePath": "generated/kpi-visualizer-result-2025-11-20/scrolling/iter_1_vs_trace",
-  "queryType": "kpi_analysis",
-  "kpiType": "all"
-}
+| Issue | What to Look For | Fix |
+|-------|------------------|-----|
+| Blocking focus handlers | Long JS thread blocks during navigation | Use `InteractionManager.runAfterInteractions()` |
+| Frame overdraw | Multiple render passes for same pixels | Reduce nested views, use `removeClippedSubviews` |
+| Frame size mismatch | Frame dimensions ≠ display resolution | Match image/view sizes to display |
+| Non-native animations | Animation work on JS thread | Set `useNativeDriver: true` |
+| Excessive re-renders | Repeated component render calls | Use `React.memo()`, `useCallback()`, `useMemo()` |
+
+### Recording Traces Manually
+
+You can also record traces outside of KPI tests using Activity Monitor:
+
+```bash
+# Start recording
+vega exec perf record --app-name com.your.app.id
+
+# Or use Activity Monitor for more control
+vega exec perf activity-monitor --app-name com.your.app.id
 ```
 
-This extracts KPI metrics directly from traces, useful for automated analysis or comparing multiple test runs.
+This is useful for investigating issues that don't occur during automated test scenarios.
 
-For more on trace analysis, see [Inspect Traces](https://developer.amazon.com/docs/vega/0.21/inspect-traces.html) and [Investigate JavaScript Thread Performance](https://developer.amazon.com/docs/vega/0.21/js-thread-perf.html).
+For more on trace analysis, see [Inspect Traces](https://developer.amazon.com/docs/vega/0.21/inspect-traces.html), [Identify UI Rendering Issues](https://developer.amazon.com/docs/vega/0.21/ui-rendering.html), and [Investigate JavaScript Thread Performance](https://developer.amazon.com/docs/vega/0.21/js-thread-perf.html).
 
 ---
 
