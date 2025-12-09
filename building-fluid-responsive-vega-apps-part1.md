@@ -12,8 +12,8 @@ In this series, we focus on two qualities that make a great app: **fluidity** an
 Building performant apps follows three steps: **measure**, **investigate**, and **optimize**. This three-part series walks through that process for fluidity and responsiveness in your VegaScript (React Native) apps using Vega Studio.
 
 - **Part 1 (this article)**: Covers the key metrics and how to measure them using the KPI Visualizer. This establishes the baseline understanding you'll need for the rest of the series.
-- **[Part 2: Investigating Performance Issues](building-fluid-responsive-vega-apps-part2.md)**: Walks through real examples of identifying performance problems. We'll examine degraded implementations, measure their impact with the KPI Visualizer, and use Perfetto traces to diagnose root causes.
-- **[Part 3: Optimizing for Fluidity and Responsiveness](building-fluid-responsive-vega-apps-part3.md)**: Covers the fixes and optimization techniques. We'll apply targeted solutions to the problems identified in Part 2 and share best practices for keeping your app performant.
+- **[Part 2: Investigating Performance Issues](building-fluid-responsive-vega-apps-part2.md)** walks through a real example of identifying performance problems. We'll examine a degraded implementation, measure its impact with the KPI Visualizer, and use Perfetto traces to diagnose root causes.
+- **[Part 3: Optimizing for Fluidity and Responsiveness](building-fluid-responsive-vega-apps-part3.md)** covers fixes and optimization techniques. We'll apply targeted solutions to the problems identified in Part 2 and share best practices for keeping your app performant.
 
 ## Understanding the Key Metrics
 
@@ -65,7 +65,7 @@ Before measuring KPIs, ensure you have:
    npm install @amazon-devices/kepler-performance-api
    ```
 3. **Fully drawn markers** implemented in your app (required for accurate TTFD measurement)
-4. A connected **Fire TV Stick 4K Select device** or **Vega Virtual Device** (the physical device is preferred to get the most accurate measurements)
+4. A connected **Fire TV Stick 4K Select device**
 
 For UI and video fluidity tests, you'll also need to [set up Appium](https://developer.amazon.com/docs/vega/0.21/appium-install.html) for automated UI interactions.
 
@@ -94,7 +94,7 @@ kepler exec perf kpi-visualizer --app-name com.example.myapp.main --kpi cool-sta
 kepler exec perf kpi-visualizer --app-name com.example.myapp.main --kpi ui-fluidity --test-scenario ui_fluidity_test.py
 ```
 
-The tool runs multiple iterations (3 by default) and generates a report with statistical analysis including min, mean, max, and confidence intervals.
+The tool runs multiple iterations (3 by default) and generates a report with statistical analysis.
 
 For detailed instructions on running tests and interpreting results, see [Measure App KPIs](https://developer.amazon.com/docs/vega/0.21/measure-app-kpis.html) and [Measure Fluidity and Foreground Memory](https://developer.amazon.com/docs/vega/0.21/fluidity-foreground.html).
 
@@ -154,10 +154,10 @@ For detailed guidance on recording and analyzing traces, see [Inspect Traces](ht
 
 #### Locating Trace Files
 
-After running a KPI test, trace files are saved in your project's `generated/` directory:
+After running a KPI test, trace files are saved in your project's `output/` directory:
 
 ```
-generated/kpi-visualizer-result-[timestamp]/
+output/kpi-visualizer-result-[timestamp]/
 ├── aggregated-kpi-report.json
 └── [test-name]/
     ├── iter_1_vs_trace    # Perfetto trace file
