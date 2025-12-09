@@ -91,7 +91,7 @@ const MovieCardDegraded = ({item, onPress, extraData}) => {
 
 Running the KPI Visualizer on this implementation reveals severe issues:
 
-**Degraded Implementation (Actual Test Results):**
+**Degraded Implementation:**
 ```
 App Event Response Time - Focus:     0.6ms - 64.5ms (mean: 5.6ms)
 3+ Consecutive Dropped Frames:       30 instances
@@ -105,7 +105,7 @@ The results show:
 - **30 instances of consecutive dropped frames** during navigation
 - **Only ~11 FPS average** instead of the target 60 FPS
 
-Users navigating through content would feel this as sluggish and unresponsive.
+Users navigating through content may feel this a bit sluggish and unresponsive.
 
 ### Analyzing with Perfetto
 
@@ -121,7 +121,7 @@ output/2025-12-03_14-47-18/
 
 **Opening traces:**
 1. Go to [Perfetto UI](https://ui.perfetto.dev)
-2. Drag and drop the `iter_*_vs_trace` file onto the page
+2. Drag and drop the `iter_x_vs_trace` file onto the page
 3. Or in VS Code with Vega Studio, click the trace file to open it directly
 
 **What to look for in the trace:**
@@ -139,184 +139,186 @@ output/2025-12-03_14-47-18/
 
 ## Example 2: Investigating Key Pressed/Released Latency
 
-Key pressed/released latency (the delay between pressing a remote button and seeing a response) is one of the most noticeable aspects of app responsiveness. Let's examine how JavaScript thread congestion causes latency issues.
+Key pressed/released latency (the delay between pressing a remote button and seeing a response) is one of the most noticeable aspects of app responsiveness. Let's examine how non-native animations and blocking work in focus handlers cause latency and dropped frames.
 
 ### Understanding the Problem
 
 In React Native for Vega, user input events flow from the native layer to the JavaScript thread for processing. When the JS thread is busy with other work, incoming events queue up, creating perceptible delays. Common causes include:
 
-1. **Busy JavaScript Thread**: Heavy computations, synchronous operations, or unnecessary component re-rendering
-2. **Starved JS Thread**: High CPU usage from other apps and processes in the OS, or background task interference
+1. **Non-native animations**: Using `useNativeDriver: false` forces animation calculations to run on the JS thread instead of the native UI thread
+2. **Blocking work in focus handlers**: Synchronous operations like storage reads, entitlement checks, or data processing
+3. **Inline style computation**: Creating new style objects on every render
 
 ### The Degraded Implementation
 
-Here's a details screen with anti-patterns that cause latency issues. While you may see many of these patterns in real apps, some degraded patterns shown are simulated. 
+Here's a details screen with anti-patterns that cause latency and dropped frames during button navigation:
 
 ```tsx
-// Simulated content catalog (2000 items) - represents data from an API
-const MOCK_CATALOG = generateMockCatalog(); // Array of movie objects with metadata
-
 const DetailsScreenDegraded = ({route, navigation}) => {
   const {banner, title, description, videoUrl} = route.params;
   const [playFocused, setPlayFocused] = useState(false);
   const [watchlistFocused, setWatchlistFocused] = useState(false);
   const [backFocused, setBackFocused] = useState(false);
-  
-  // State that gets recalculated on focus events
-  const [recommendations, setRecommendations] = useState([]);
-  const [similarTitles, setSimilarTitles] = useState([]);
-  
+
   // Animation values for non-native animations
-  const scaleAnim = useRef(new Animated.Value(1)).current;
+  const playScaleAnim = useRef(new Animated.Value(1)).current;
+  const playOpacityAnim = useRef(new Animated.Value(1)).current;
+  const watchlistScaleAnim = useRef(new Animated.Value(1)).current;
+  const backScaleAnim = useRef(new Animated.Value(1)).current;
 
   /**
-   * ANTI-PATTERN 1: Heavy data processing in focus handler
+   * ANTI-PATTERN: Non-native animations + blocking work in focus handler
    * 
-   * Real scenario: Developer wants to show "recommended" content when user
-   * focuses on Play, so they filter and sort the entire catalog synchronously.
+   * Real scenario: Developer wants a "premium" focus animation with
+   * scale + opacity changes, and checks entitlements on focus.
    */
   const handlePlayFocus = () => {
     setPlayFocused(true);
-    
-    // BAD: Filtering entire catalog on every focus event
-    const filtered = MOCK_CATALOG.filter(item => 
-      item.genre === 'Action' && item.rating > 3.5 && item.releaseYear >= 2018
-    );
-    
-    // BAD: Sorting after filtering with complex comparator
-    const sorted = filtered.sort((a, b) => {
-      if (b.rating !== a.rating) return b.rating - a.rating;
-      if (b.releaseYear !== a.releaseYear) return b.releaseYear - a.releaseYear;
-      return a.name.localeCompare(b.name);
-    });
-    
-    // BAD: Creating new objects with computed properties
-    const withScores = sorted.slice(0, 20).map(item => ({
-      ...item,
-      relevanceScore: item.rating * 0.6 + (item.releaseYear - 2015) * 0.4,
-      displayTitle: item.name.toUpperCase(),
-      formattedDuration: `${Math.floor(item.duration / 60)}h ${item.duration % 60}m`,
-    }));
-    
-    setRecommendations(withScores);
-    
-    // BAD: Non-native animation triggered on focus
-    Animated.spring(scaleAnim, {
-      toValue: 1.05,
-      useNativeDriver: false, // Runs on JS thread!
+
+    // BAD: Simulating synchronous entitlement check
+    // In real apps, this might be reading from AsyncStorage synchronously
+    simulateBlockingWork(100);
+
+    // BAD: Non-native animations - runs on JS thread, blocking input processing
+    Animated.parallel([
+      Animated.spring(playScaleAnim, {
+        toValue: 1.1,
+        useNativeDriver: false, // Blocks JS thread!
+        friction: 8,
+        tension: 100,
+      }),
+      Animated.timing(playOpacityAnim, {
+        toValue: 0.9,
+        duration: 150,
+        useNativeDriver: false, // Blocks JS thread!
+      }),
+    ]).start();
+  };
+
+  const handlePlayBlur = () => {
+    setPlayFocused(false);
+    // BAD: More non-native animations on blur
+    Animated.parallel([
+      Animated.spring(playScaleAnim, {
+        toValue: 1,
+        useNativeDriver: false,
+        friction: 8,
+      }),
+      Animated.timing(playOpacityAnim, {
+        toValue: 1,
+        duration: 150,
+        useNativeDriver: false,
+      }),
+    ]).start();
+  };
+
+  // Watchlist button has similar anti-patterns
+  const handleWatchlistFocus = () => {
+    setWatchlistFocused(true);
+    simulateBlockingWork(40); // BAD: Blocking check if already in watchlist
+    Animated.spring(watchlistScaleAnim, {
+      toValue: 1.1,
+      useNativeDriver: false,
+      friction: 8,
     }).start();
   };
 
-
-  /**
-   * ANTI-PATTERN 2: String-heavy operations in focus handler
-   * 
-   * Real scenario: Developer wants to find "similar titles" using
-   * text similarity matching when user focuses on Watchlist.
-   */
-  const handleWatchlistFocus = () => {
-    setWatchlistFocused(true);
-    
-    // BAD: Text processing on every focus
-    const currentDescription = description.toLowerCase();
-    const words = currentDescription.split(/\s+/).filter(w => w.length > 3);
-    
-    const withSimilarity = MOCK_CATALOG.map(item => {
-      const itemWords = item.description.toLowerCase().split(/\s+/);
-      let matchCount = 0;
-      
-      // BAD: Nested loop for word matching
-      for (const word of words) {
-        if (itemWords.some(iw => iw.includes(word))) {
-          matchCount++;
-        }
-      }
-      
-      return { ...item, similarityScore: matchCount / words.length };
-    });
-    
-    const sorted = withSimilarity
-      .filter(item => item.similarityScore > 0.1)
-      .sort((a, b) => b.similarityScore - a.similarityScore)
-      .slice(0, 15);
-    
-    setSimilarTitles(sorted);
-  };
-
-  /**
-   * ANTI-PATTERN 3: Unnecessary computation on navigation focus
-   * 
-   * Real scenario: Developer validates data or computes statistics
-   * before allowing back navigation.
-   */
+  // Back button also has blocking work
   const handleBackFocus = () => {
     setBackFocused(true);
-    
-    // BAD: Processing data that doesn't need to happen on focus
-    const stats = MOCK_CATALOG.reduce((acc, item) => {
-      acc.totalItems++;
-      acc.totalRating += item.rating;
-      acc.byGenre[item.genre] = (acc.byGenre[item.genre] || 0) + 1;
-      return acc;
-    }, {totalItems: 0, totalRating: 0, byGenre: {}});
-    
-    console.log('Catalog stats:', stats);
+    simulateBlockingWork(30); // BAD: Blocking "save state" check
+    Animated.spring(backScaleAnim, {
+      toValue: 1.1,
+      useNativeDriver: false,
+      friction: 8,
+    }).start();
   };
 
+  // ANTI-PATTERN: Inline style computation on every render
+  const getButtonStyle = (isFocused, baseStyle) => [
+    styles.button,
+    baseStyle,
+    isFocused && styles.buttonFocused,
+    isFocused && {
+      shadowColor: '#fff',
+      shadowOffset: {width: 0, height: 0},
+      shadowOpacity: 0.8,
+      shadowRadius: 10,
+    },
+  ];
+
   return (
-    // ... JSX with inline style computation (another anti-pattern)
+    <ImageBackground source={{uri: banner}} style={styles.background}>
+      <View style={styles.buttonContainer}>
+        <Animated.View style={{
+          transform: [{scale: playScaleAnim}],
+          opacity: playOpacityAnim,
+        }}>
+          <Pressable
+            style={getButtonStyle(playFocused, styles.playButton)}
+            onFocus={handlePlayFocus}
+            onBlur={handlePlayBlur}
+            hasTVPreferredFocus>
+            <Text style={styles.buttonText}>Play</Text>
+          </Pressable>
+        </Animated.View>
+        {/* Similar for Watchlist and Back buttons */}
+      </View>
+    </ImageBackground>
   );
 };
 ```
 
 **Anti-patterns in this code:**
-- **Filtering and sorting large arrays** (2000 items) on every focus event
-- **String operations and text matching** for "similar content" features
-- **Creating new object references** with spread operators and computed properties
-- **Non-native animations** (`useNativeDriver: false`) that run on the JS thread
+- **Non-native animations** (`useNativeDriver: false`) on every focus/blur event
+- **Blocking work** simulating entitlement checks or storage reads
+- **Multiple parallel animations** competing for JS thread time
+- **Inline style computation** creating new objects on every render
 
 ### Measuring the Impact
 
-The KPI Visualizer's App Event Response Time metric directly reveals latency issues:
+Running the KPI Visualizer while navigating between the Play, Watchlist, and Back buttons reveals the performance impact:
 
-> **Note**: The metrics below are placeholder values that will be updated with actual test results. Run the KPI Visualizer with both implementations to capture real data.
-
-**Degraded Implementation (Placeholder: To Be Updated):**
+**Degraded Implementation (Actual Test Results):**
 ```
-App Event Response Time - Focus:     [X.X]ms - [XXX.X]ms (mean: [XX.X]ms)
-5+ Consecutive Delayed Events:       [X] instances
-JS Thread State:                     Extended "Running" blocks during focus events
+App Event Response Time - Focus:     1.3ms - 14.4ms (mean: 4.1ms)
+3+ Consecutive Dropped Frames:       30-31 instances
+5+ Consecutive Dropped Frames:       12 instances
+5+ Consecutive Delayed Events:       0 instances
+GWSI Animating FPS:                  55 fps
 ```
 
-The degraded version should show significantly higher maximum focus response times due to the blocking work in each focus handler. When navigating between Play (~100ms), Watchlist (~80ms), and Back (~50ms) buttons, users will experience noticeable lag.
+The results show:
+- **Higher mean focus response time** (4.1ms) due to JS thread contention
+- **12 instances of 5+ consecutive dropped frames** during button navigation
+- **55 FPS animating** instead of the target 60 FPS
 
-| Metric | Expected Optimized | Expected Degraded | Impact |
-|--------|-------------------|-------------------|--------|
-| Focus Response Time (max) | < 10ms | 50-150ms | **5-15x slower** |
-| Focus Response Time (mean) | < 5ms | 20-50ms | **4-10x slower** |
-| 5+ Consecutive Delayed Events | 0 | Multiple | **Visible lag** |
+While these numbers may seem acceptable, they represent a 34% slower focus response and noticeable frame drops compared to an optimized implementation.
 
-The guideline is to keep key pressed/released latency under 100ms (and focus response under 200ms), but for a truly responsive feel, aim for under 50ms consistently.
+### Analyzing with Perfetto
 
+Opening the Perfetto trace reveals exactly what's happening. The key metric to examine is `UIManagerBinding::dispatchEvent`, which shows how long each focus event takes to process:
 
-### Analyzing with Perfetto and Thread State Visualization
+**Degraded trace analysis:**
+| Event Type | Duration | Count |
+|------------|----------|-------|
+| Play button focus | ~101ms | 12 events |
+| Watchlist button focus | ~41ms | 8 events |
+| Back button focus | ~30ms | varies |
 
-The Perfetto trace and Vega Studio's Thread State Visualization make the cause obvious. Looking at the JS Thread track:
+The trace shows `UIManagerBinding::dispatchEvent` taking up to **101.67ms** for Play button focus events. This directly corresponds to the 100ms blocking work in `handlePlayFocus()`. Similarly, Watchlist events show ~41ms durations (matching the 40ms blocking work), and Back button events show ~30ms.
 
-1. **Long synchronous blocks**: Each focus event shows extended "Running" state blocks corresponding to the data processing work:
-   - Play button focus: filtering/sorting 2000 items, creating recommendation objects
-   - Watchlist button focus: string operations and nested loops for similarity matching
-   - Back button focus: reduce operations aggregating catalog statistics
+**What to look for in the trace:**
 
-2. **Event queue backup**: You can see input events arriving while the thread is blocked, queuing up and processing late. This is visible as gaps between when D-pad events occur and when focus changes.
+1. **`UIManagerBinding::dispatchEvent` duration**: This slice shows how long each focus/blur event takes to process. In the degraded implementation, you'll see events taking 30-100ms instead of the expected 1-2ms.
 
-3. **Animation jank**: The non-native animations (`useNativeDriver: false`) run on the JS thread, competing with event processing and adding to the blocking time.
+2. **Blocking patterns**: The blocking work appears as solid execution blocks within the dispatchEvent slice. The JS thread cannot process any other events during this time.
 
-4. **Thread state patterns**: In the Thread State Visualization, you'll see the JS Thread spending excessive time in "Running" state during navigation, rather than quickly returning to "Sleeping" or "Idle" after processing each focus event.
+3. **Animation overhead**: Non-native animations add additional work on top of the blocking computation, further extending event processing time.
 
-**Root cause identified**: Heavy computation and non-native animations in focus handlers blocking the JS thread.
+**Root cause identified**: Synchronous blocking work (100ms, 40ms, 30ms) in focus handlers, combined with non-native animations, causing `UIManagerBinding::dispatchEvent` to take 50-100x longer than necessary.
 
-For detailed guidance on using Thread State Visualization, see [Investigate JavaScript Thread Performance](https://developer.amazon.com/docs/vega/latest/js-thread-perf.html).
+For detailed guidance on trace analysis, see [Investigate JavaScript Thread Performance](https://developer.amazon.com/docs/vega/latest/js-thread-perf.html).
 
 ---
 

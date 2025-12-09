@@ -154,7 +154,7 @@ GWSI Average FPS:                    30.1 fps
 
 ## Fixing Key Pressed/Released Latency Issues (Example 2)
 
-In Part 2, we identified that the degraded `DetailsScreen` had high latency due to heavy computation in focus handlers: filtering/sorting 2000 items, string operations, and non-native animations.
+In Part 2, we identified that the degraded `DetailsScreen` had dropped frames and slower focus response due to non-native animations and blocking work in focus handlers.
 
 ### The Optimized Implementation
 
@@ -167,81 +167,47 @@ const DetailsScreen = ({route, navigation}) => {
   const [watchlistFocused, setWatchlistFocused] = useState(false);
   const [backFocused, setBackFocused] = useState(false);
 
-  // Animation value for native-driven animations
-  const scaleAnim = useRef(new Animated.Value(1)).current;
-
-  // OPTIMIZED: Focus handlers do minimal work
-  const handlePlayFocus = useCallback(() => {
-    setPlayFocused(true);
-    
-    // Native driver keeps animation work off the JS thread
-    Animated.spring(scaleAnim, {
-      toValue: 1.05,
-      useNativeDriver: true, // Critical for performance
-    }).start();
-  }, [scaleAnim]);
-
-  const handlePlayBlur = useCallback(() => {
-    setPlayFocused(false);
-    
-    Animated.spring(scaleAnim, {
-      toValue: 1,
-      useNativeDriver: true,
-    }).start();
-  }, [scaleAnim]);
-
-  const handleWatchlistFocus = useCallback(() => {
-    setWatchlistFocused(true);
-  }, []);
-
-  const handleWatchlistBlur = useCallback(() => {
-    setWatchlistFocused(false);
-  }, []);
-
-  const handleBackFocus = useCallback(() => {
-    setBackFocused(true);
-  }, []);
-
-  const handleBackBlur = useCallback(() => {
-    setBackFocused(false);
-  }, []);
-
-  const handlePlay = useCallback(() => {
+  const handlePlay = () => {
     navigation.navigate('VideoPlayer', {videoUrl});
-  }, [navigation, videoUrl]);
+  };
+
+  const handleAddToWatchlist = () => {
+    console.log('Add to Watchlist pressed for:', title);
+  };
 
   return (
     <ImageBackground source={{uri: banner}} style={styles.background}>
       <View style={styles.overlay}>
-        <Text style={styles.title}>{title}</Text>
-        <Text style={styles.description}>{description}</Text>
-        
-        <View style={styles.buttonContainer}>
-          <Animated.View style={{transform: [{scale: scaleAnim}]}}>
+        <View style={styles.content}>
+          <Text style={styles.title}>{title}</Text>
+          <Text style={styles.description}>{description}</Text>
+          
+          <View style={styles.buttonContainer}>
             <Pressable
-              style={[styles.button, playFocused && styles.buttonFocused]}
+              style={[styles.button, styles.playButton, playFocused && styles.buttonFocused]}
               onPress={handlePlay}
-              onFocus={handlePlayFocus}
-              onBlur={handlePlayBlur}>
+              onFocus={() => setPlayFocused(true)}
+              onBlur={() => setPlayFocused(false)}
+              hasTVPreferredFocus>
               <Text style={styles.buttonText}>Play</Text>
             </Pressable>
-          </Animated.View>
 
-          <Pressable
-            style={[styles.button, watchlistFocused && styles.buttonFocused]}
-            onPress={handleAddToWatchlist}
-            onFocus={handleWatchlistFocus}
-            onBlur={handleWatchlistBlur}>
-            <Text style={styles.buttonText}>Add to Watchlist</Text>
-          </Pressable>
+            <Pressable
+              style={[styles.button, styles.watchlistButton, watchlistFocused && styles.buttonFocused]}
+              onPress={handleAddToWatchlist}
+              onFocus={() => setWatchlistFocused(true)}
+              onBlur={() => setWatchlistFocused(false)}>
+              <Text style={styles.buttonText}>Add to Watchlist</Text>
+            </Pressable>
 
-          <Pressable
-            style={[styles.button, backFocused && styles.buttonFocused]}
-            onPress={() => navigation.goBack()}
-            onFocus={handleBackFocus}
-            onBlur={handleBackBlur}>
-            <Text style={styles.buttonText}>Back</Text>
-          </Pressable>
+            <Pressable
+              style={[styles.button, styles.backButton, backFocused && styles.buttonFocused]}
+              onPress={() => navigation.goBack()}
+              onFocus={() => setBackFocused(true)}
+              onBlur={() => setBackFocused(false)}>
+              <Text style={styles.buttonText}>Back</Text>
+            </Pressable>
+          </View>
         </View>
       </View>
     </ImageBackground>
@@ -249,16 +215,75 @@ const DetailsScreen = ({route, navigation}) => {
 };
 ```
 
-
 ### Why This Works
 
-1. **Minimal focus handlers**: Each handler just updates a boolean state for visual feedback. No heavy computation.
+1. **Minimal focus handlers**: Each handler just updates a boolean state: `() => setPlayFocused(true)`. No blocking computation, no animations.
 
-2. **Native-driven animations**: `useNativeDriver: true` keeps animation work off the JS thread entirely.
+2. **No non-native animations**: The degraded version used `useNativeDriver: false` which runs animation calculations on the JS thread. The optimized version uses simple CSS-like style changes for focus indication.
 
-3. **Memoized callbacks**: Using `useCallback` ensures stable function references.
+3. **Pre-defined styles**: Focus styles are defined in the StyleSheet, not computed inline on every render.
 
-4. **No unnecessary state updates**: Only updating what's needed for visual feedback.
+4. **No unnecessary state**: Only tracking what's needed for visual feedback.
+
+### Perfetto Trace Comparison
+
+The improvement is dramatic when comparing `UIManagerBinding::dispatchEvent` durations in the Perfetto traces:
+
+| Metric | Degraded | Optimized | Improvement |
+|--------|----------|-----------|-------------|
+| Max event duration | 101.67ms | 1.60ms | **63x faster** |
+| Avg event duration | 32.06ms | 0.80ms | **40x faster** |
+
+In the degraded trace, focus events on the Play button took over 100ms to process. In the optimized trace, the same events complete in under 2ms. This 63x improvement in event processing time is what eliminates the dropped frames and improves responsiveness.
+
+### Results After Optimization
+
+**Optimized Implementation (Actual Test Results):**
+```
+App Event Response Time - Focus:     1.3ms - 13.6ms (mean: 2.7ms)
+3+ Consecutive Dropped Frames:       0 instances
+5+ Consecutive Dropped Frames:       0 instances
+5+ Consecutive Delayed Events:       0 instances
+GWSI Animating FPS:                  62 fps
+```
+
+| Metric | Degraded | Optimized | Improvement |
+|--------|----------|-----------|-------------|
+| Focus Response Time (mean) | 4.1ms | 2.7ms | **34% faster** |
+| Focus Response Time (max) | 14.4ms | 13.6ms | **6% faster** |
+| 5+ Consecutive Dropped Frames | 12 | 0 | **100% fewer** |
+| GWSI Animating FPS | 55 fps | 62 fps | **13% improvement** |
+
+The optimized version eliminates dropped frames entirely and achieves near-60fps animation performance by keeping the JS thread free for input processing.
+
+### Adding Animations the Right Way
+
+If you want focus animations, use native-driven animations:
+
+```tsx
+const scaleAnim = useRef(new Animated.Value(1)).current;
+
+const handlePlayFocus = () => {
+  setPlayFocused(true);
+  
+  // Native driver keeps animation work off the JS thread
+  Animated.spring(scaleAnim, {
+    toValue: 1.05,
+    useNativeDriver: true, // Critical for performance!
+  }).start();
+};
+
+const handlePlayBlur = () => {
+  setPlayFocused(false);
+  
+  Animated.spring(scaleAnim, {
+    toValue: 1,
+    useNativeDriver: true,
+  }).start();
+};
+```
+
+The key difference is `useNativeDriver: true`: this offloads animation calculations to the native UI thread, leaving the JS thread free to process the next input event.
 
 ### Deferring Heavy Work
 
@@ -267,46 +292,19 @@ If you need to do heavy computation (like calculating recommendations), defer it
 ```tsx
 import {InteractionManager} from 'react-native';
 
-const handlePlayFocus = useCallback(() => {
+const handlePlayFocus = () => {
   setPlayFocused(true); // Immediate visual feedback
   
   // Defer heavy work until after the interaction completes
   InteractionManager.runAfterInteractions(() => {
     calculateRecommendations();
   });
-}, []);
-
-const calculateRecommendations = () => {
-  // Now this heavy work doesn't block the focus event
-  const filtered = MOCK_CATALOG.filter(item => 
-    item.genre === 'Action' && item.rating > 3.5
-  );
-  const sorted = filtered.sort((a, b) => b.rating - a.rating);
-  setRecommendations(sorted.slice(0, 20));
 };
 ```
 
 **Why this works**: `InteractionManager.runAfterInteractions()` schedules work to run after the current interaction (focus change) completes, keeping the UI responsive.
 
-### Using Debouncing for Rapid Navigation
-
-If users might rapidly navigate through many items, debounce non-essential focus work:
-
-```tsx
-import debounce from 'lodash/debounce';
-
-const debouncedCalculateRecommendations = useCallback(
-  debounce(() => {
-    calculateRecommendations();
-  }, 300),
-  []
-);
-
-const handleFocus = (item) => {
-  setFocused(true); // Immediate visual feedback
-  debouncedCalculateRecommendations(); // Deferred, debounced computation
-};
-```
+For rapid navigation scenarios, consider debouncing non-essential focus work with `lodash/debounce` to avoid triggering expensive operations on every focus change.
 
 ---
 
