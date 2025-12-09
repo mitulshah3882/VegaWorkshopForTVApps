@@ -12,7 +12,7 @@ This article walks through a real example of identifying performance issues that
 
 ## Investigating Fluidity and Responsiveness Issues
 
-Let's walk through a real example using a sample video streaming app with a home screen that displays content in horizontally scrolling rows: a common pattern for TV apps. This single example demonstrates anti-patterns that impact both fluidity (smooth scrolling) and responsiveness (fast reaction to D-pad input).
+Let's walk through a real example using a sample video streaming app with a home screen that displays content in horizontally scrolling rows. This single example demonstrates anti-patterns that impact both fluidity (smooth scrolling) and responsiveness (fast reaction to D-pad input).
 
 ### Understanding the Problem
 
@@ -155,14 +155,6 @@ const MovieCardDegraded = ({item, onPress, extraData}) => {
 
 ### Measuring the Impact
 
-Running the KPI Visualizer on this implementation:
-
-```bash
-kepler exec perf kpi-visualizer --kpi ui-fluidity --iterations 3 \
-  --app-name com.amazondeveloper.vegaworkshopfortvapps \
-  --test-scenario ui_fluidity_test.py
-```
-
 **Degraded Implementation Results:**
 ```
 App Event Response Time - Focus:     0.5ms - 41.4ms (mean: 5.2ms)
@@ -194,7 +186,7 @@ Open a trace in [Perfetto UI](https://ui.perfetto.dev) or click it in Vega Studi
 
 #### What to Look For: `UIManagerBinding::dispatchEvent`
 
-The most important slice to examine is `UIManagerBinding::dispatchEvent`. This shows how long each focus/blur event takes to process on the JS thread.
+The most important slice to examine in this case is `UIManagerBinding::dispatchEvent`. This shows how long each focus/blur event takes to process on the JS thread.
 
 **Degraded trace analysis:**
 
@@ -206,11 +198,6 @@ The most important slice to examine is `UIManagerBinding::dispatchEvent`. This s
 | Blur events (~22ms) | 4 events |
 
 The trace shows focus events taking 50-52ms: this directly corresponds to the 50ms `simulateBlockingWork()` call in `handleFocus()`. Blur events take ~22ms, matching the 20ms blocking work in `handleBlur()`.
-
-**How to find this in Perfetto:**
-1. Search for `UIManagerBinding::dispatchEvent` in the search box
-2. Look at the duration of each slice
-3. Click on a long slice to see its exact duration in the details panel
 
 #### What to Look For: Frame Timing
 
@@ -244,37 +231,6 @@ The key insight from Perfetto is the correlation between JS thread blocking and 
 6. User sees stuttering and delayed focus movement
 
 **Root cause identified**: Synchronous blocking work and non-native animations in focus handlers blocking the JS thread, causing both dropped frames (fluidity) and delayed input processing (responsiveness).
-
----
-
-## Deep Debugging with Perfetto
-
-When KPI reports indicate problems but the cause isn't obvious, Perfetto traces provide the detailed visibility needed for root cause analysis.
-
-### Key Tracks to Examine
-
-#### App Process Track
-
-Look for your app's process (e.g., `com.amazondeveloper.vegaworkshopfortvapps`) and examine:
-- **`UIManagerBinding::dispatchEvent`**: How long focus/blur events take
-- **`frame`**: Individual frame render times
-- **`UIManager::completeSurface`**: Shadow tree commit times
-
-#### Frame Timing
-
-For fluidity issues:
-1. **Frame duration**: Each frame should complete within ~16.6ms for 60fps
-2. **Consecutive long frames**: Multiple long frames correlate with dropped frame KPIs
-3. **Correlation with JS work**: Long frames often coincide with heavy JS thread activity
-
-### Common Causes of Jank
-
-| Issue | What to Look For in Perfetto |
-|-------|------------------------------|
-| Blocking focus handlers | `UIManagerBinding::dispatchEvent` > 16ms |
-| Non-native animations | Animation work visible on JS thread during focus |
-| Excessive re-renders | Many `UIManager::cloneNode` calls |
-| Large layout calculations | Long `RootShadowNode::layout` durations |
 
 For more on trace analysis, see [Inspect Traces](https://developer.amazon.com/docs/vega/latest/inspect-traces.html) and [Investigate JavaScript Thread Performance](https://developer.amazon.com/docs/vega/latest/js-thread-perf.html).
 
