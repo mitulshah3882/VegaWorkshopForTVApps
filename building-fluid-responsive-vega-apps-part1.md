@@ -30,17 +30,12 @@ These metrics measure how quickly your app reacts to user input.
 | Key Released Latency | The time from a key release input event on the UI thread to its corresponding JavaScript callback invocation. Captured during video playback scenarios. | < 100ms |
 | 5+ Consecutive Delayed Events | The number of instances where 5 or more consecutive focus events experience significant delay in processing. Indicates "laggy" navigation where the focus indicator trails behind button presses. | 0 |
 | Time to First Video Frame (TTFVF) | The complete end-to-end time from when a user presses "Play" to when the first video frame renders on screen. Includes input event processing, network requests, video buffering, media player initialization, and first frame rendering. | < 2.5s |
-| Time to First Frame (TTFF) Cool Start | The complete end-to-end time from when a user presses "Play" to when the first frame renders on screen. Includes input event processing, network requests, video buffering, media player initialization, and first frame rendering. | < 2.5s |
-| Time to First Draw (TTFD) Cool Start | The complete end-to-end time from when a user presses "Play" to when the first frame is drawn on screen. Includes input event processing, network requests, video buffering, media player initialization, and first frame rendering. | < 2.5s |
+| Time to First Frame (TTFF) Cool Start | Measures the time from app launch to first frame render. The OS calculates TTFF without requiring app code markers. | < 1.5s |
+| Time to Fully Drawn (TTFD) Cool Start | Measures the time from app launch to when the app is ready for user interaction. Requires implementing a fully drawn marker in your app to signal when essential components have loaded. | < 8.0s |
 | Time to Player Start | The time from when a user presses "Play" to when the media player instance is created. | < 200ms |
 | Player Start to First Video Frame | The time from when a user presses "Play" to when the first video frame is rendered on screen. | < 200ms |
 
-~~**Micro KPIs for TTFVF:**~~
-- ~~**Time to player start**: Measures the time to create the media player instance~~
-- ~~**Player start to first video frame**: Measures the time from media player instance creation to when the first video frame appears~~
-
-
-### Fluidity KPIs
+### Fluidity (Smoothness) KPIs
 
 These metrics measure how smooth (or "fluid") your app's animations, scrolling, and video playback appear.
 
@@ -63,7 +58,7 @@ Before measuring KPIs, ensure you have:
 
 **TODO: Insert screenshot of Vega Studio**
 
-1. **Vega Studio extension** (version 0.21 or later) installed in VS Code
+1. **Vega Studio extension** (version 0.22 or later) installed in VS Code
 2. **Vega Performance API** installed in your app:
    ```bash
    npm install @amazon-devices/kepler-performance-api
