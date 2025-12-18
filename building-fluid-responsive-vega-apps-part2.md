@@ -1,4 +1,4 @@
-# Vega Performance Series, Part 2: Investigating Performance Issues
+# Vega App Performance Series, Part 2: Investigating Performance Issues
 
 ## Introduction
 

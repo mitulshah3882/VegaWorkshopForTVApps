@@ -11,8 +11,14 @@ import {
   useHideSplashScreenCallback,
 } from '@amazon-devices/react-native-kepler';
 import {useReportFullyDrawn} from '@amazon-devices/kepler-performance-api';
-import HomeScreen from './screens/HomeScreen';
-import DetailsScreen from './screens/DetailsScreen';
+// Toggle between optimized and degraded HomeScreen for testing
+import HomeScreen from './screens/HomeScreen'; // OPTIMIZED VERSION (Carousel)
+// import HomeScreen from './screens/HomeScreenFlashList'; // OPTIMIZED VERSION (FlashList)
+// import HomeScreen from './screens/HomeScreenDegraded'; // DEGRADED VERSION FOR TESTING
+
+// Toggle between optimized and degraded DetailsScreen for testing
+import DetailsScreen from './screens/DetailsScreen'; // OPTIMIZED VERSION
+// import DetailsScreen from './screens/DetailsScreenDegraded'; // DEGRADED VERSION FOR TESTING
 import VideoPlayerScreen from './screens/VideoPlayerScreen';
 
 // Enable optimizations

@@ -1,4 +1,4 @@
-# Vega Performance Series, Part 3: Optimizing for Fluidity and Responsiveness
+# Vega App Performance Series, Part 3: Optimizing for Fluidity and Responsiveness
 
 ## Introduction
 

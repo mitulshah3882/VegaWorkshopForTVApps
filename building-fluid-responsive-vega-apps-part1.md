@@ -1,13 +1,13 @@
-# Vega Performance Series, Part 1: Understanding Fluidity and Responsiveness Metrics
+# Vega App Performance Series, Part 1: Understanding Fluidity and Responsiveness Metrics
 
 ## Introduction
 
-Users expect apps to be smooth and responsive. When they navigate with a remote, the UI should react instantly. When they scroll through content, it should glide without stuttering. When they hit play, video should start seamlessly. Sluggish navigation, stuttering scrolls, or delayed video playback create friction that drives users away. This isn't just about raw performance metrics: it's about how the app *feels*.
+Users expect apps to be smooth and responsive. When they click a button on a remote, the UI should respond instantly. When they scroll through content, it should glide without stuttering. When they hit play, video should start instantly. Sluggish navigation, stuttering scrolls, or delayed video playback create friction that drive users away. This isn't just about raw performance metrics: it's about how the app *feels*.
 
-In this series, we focus on two qualities that make a great app: **fluidity** and **responsiveness**.
+In this series, we focus on two qualities that are critical factors to make a great app: **fluidity** and **responsiveness**.
 
 - **Responsiveness** means the app reacts immediately when users interact with it. There's little-to-no perceptible delay between pressing a D-pad button and seeing the UI update.
-- **Fluidity** (also referred to as "smoothness") means animations, scrolling, and video playback are smooth and consistent, free from stutters, jank, or dropped frames.
+- **Fluidity** (also referred to as "**smoothness**") means animations, scrolling, and video playback are smooth and consistent, free from stutters, jank, or dropped frames.
 
 Building performant apps follows three steps: **measure**, **investigate**, and **optimize**. This three-part series walks through that process for fluidity and responsiveness in your VegaScript (React Native) apps using Vega Studio.
 
@@ -19,7 +19,7 @@ Building performant apps follows three steps: **measure**, **investigate**, and 
 
 Before diving into tooling and examples, let's understand what we're measuring. Vega Dev Tooling provides several KPIs (Key Performance Indicators) that directly correlate with user-perceived fluidity and responsiveness.
 
-### Responsiveness Metrics
+### Responsiveness KPIs
 
 These metrics measure how quickly your app reacts to user input.
 
@@ -30,13 +30,17 @@ These metrics measure how quickly your app reacts to user input.
 | Key Released Latency | The time from a key release input event on the UI thread to its corresponding JavaScript callback invocation. Captured during video playback scenarios. | < 100ms |
 | 5+ Consecutive Delayed Events | The number of instances where 5 or more consecutive focus events experience significant delay in processing. Indicates "laggy" navigation where the focus indicator trails behind button presses. | 0 |
 | Time to First Video Frame (TTFVF) | The complete end-to-end time from when a user presses "Play" to when the first video frame renders on screen. Includes input event processing, network requests, video buffering, media player initialization, and first frame rendering. | < 2.5s |
+| Time to First Frame (TTFF) Cool Start | The complete end-to-end time from when a user presses "Play" to when the first frame renders on screen. Includes input event processing, network requests, video buffering, media player initialization, and first frame rendering. | < 2.5s |
+| Time to First Draw (TTFD) Cool Start | The complete end-to-end time from when a user presses "Play" to when the first frame is drawn on screen. Includes input event processing, network requests, video buffering, media player initialization, and first frame rendering. | < 2.5s |
+| Time to Player Start | The time from when a user presses "Play" to when the media player instance is created. | < 200ms |
+| Player Start to First Video Frame | The time from when a user presses "Play" to when the first video frame is rendered on screen. | < 200ms |
 
-**Micro KPIs for TTFVF:**
-- **Time to player start**: Measures the time to create the media player instance
-- **Player start to first video frame**: Measures the time from media player instance creation to when the first video frame appears
+~~**Micro KPIs for TTFVF:**~~
+- ~~**Time to player start**: Measures the time to create the media player instance~~
+- ~~**Player start to first video frame**: Measures the time from media player instance creation to when the first video frame appears~~
 
 
-### Fluidity Metrics
+### Fluidity KPIs
 
 These metrics measure how smooth (or "fluid") your app's animations, scrolling, and video playback appear.
 
