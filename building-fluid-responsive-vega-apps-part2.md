@@ -1,10 +1,10 @@
-# Vega App Performance Series, Part 2: Investigating Performance Issues
+# Vega App Performance Series, Part 2: Investigate Performance Issues
 
 ## Introduction
 
-In [Part 1](building-fluid-responsive-vega-apps-part1.md), we covered the key metrics for measuring fluidity and responsiveness in Vega apps: UI fluidity, key pressed/released latency, and how to use the KPI Visualizer. Now let's put that knowledge into practice.
+In [Part 1](building-fluid-responsive-vega-apps-part1.md), we covered the key metrics for measuring fluidity and responsiveness in Vega apps: UI fluidity, key pressed/released latency, and how to use the KPI Visualizer. Now let's put that knowledge to investigate performance issues.
 
-This article walks through a real example of identifying performance issues that impact both fluidity and responsiveness. We'll examine a degraded implementation to see exactly how common anti-patterns impact the metrics, then use Perfetto traces to diagnose root causes. In [Part 3](building-fluid-responsive-vega-apps-part3.md), we'll cover the fixes and optimization techniques.
+This article walks through a real example of identifying performance issues that impact both fluidity and responsiveness. We'll examine a sample app with lower performance to see exactly how common anti-patterns impact metrics, then use Perfetto traces to diagnose root causes. In [Part 3](building-fluid-responsive-vega-apps-part3.md), we'll cover the fixes and optimization techniques.
 
 > **Sample Code**: The examples in this series are based on the [Vega Developer Workshop for TV Apps](https://github.com/efahsl/vega-developer-workshop-for-tv-apps) repository. The README includes a hands-on workshop you can follow along with if you'd like to experiment with these patterns yourself.
 
@@ -21,9 +21,9 @@ When users navigate through content rows with the D-pad, two things need to happ
 1. **Fluidity**: The UI should scroll and animate at 60fps without stuttering
 2. **Responsiveness**: Focus should move immediately when a button is pressed
 
-Both can be degraded by the same root cause: blocking the JavaScript thread. When the JS thread is busy, frames get dropped (hurting fluidity) and input events queue up (hurting responsiveness).
+Both can be degraded by the same root cause: blocking the JavaScript thread. When the JS thread is busy, frames get dropped (impacting fluidity) and input events queue up (impacting responsiveness).
 
-### The Degraded Implementation
+### Anti-Pattern Based Implementation
 
 Here's a home screen implementation with anti-patterns that cause both fluidity and responsiveness issues:
 
@@ -139,7 +139,7 @@ const MovieCardDegraded = ({item, onPress, extraData}) => {
 ### Anti-Patterns by KPI Impact
 
 **Fluidity Issues (dropped frames, low FPS):**
-| Anti-Pattern | Why It Hurts Fluidity |
+| Anti-Pattern | Why It Impacts Fluidity |
 |--------------|----------------------|
 | FlatList without `getItemLayout` | Forces measurement of each item during scroll |
 | Missing `windowSize`, `initialNumToRender` | Renders too many items, overwhelming the render thread |
@@ -147,7 +147,7 @@ const MovieCardDegraded = ({item, onPress, extraData}) => {
 | New object references as props | Triggers child re-renders even when data hasn't changed |
 
 **Responsiveness Issues (slow focus response, input lag):**
-| Anti-Pattern | Why It Hurts Responsiveness |
+| Anti-Pattern | Why It Impacts Responsiveness |
 |--------------|----------------------------|
 | Blocking work in focus handlers (50ms) | JS thread can't process next input until work completes |
 | Non-native animations (`useNativeDriver: false`) | Animation calculations block the JS thread |
@@ -218,6 +218,8 @@ A frame taking 62.94ms means approximately 4 frames were dropped (62.94ms / 16.6
 1. Look for the `frame` track under your app's process
 2. Long frames appear as wider bars
 3. Zoom in on areas where frames are longer than 16.67ms
+
+TODO: Add a screenshot here
 
 #### Correlating JS Work with Frame Drops
 

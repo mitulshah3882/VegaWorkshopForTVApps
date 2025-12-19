@@ -19,6 +19,19 @@ Building performant apps follows three steps: **measure**, **investigate**, and 
 
 Before diving into tooling and examples, let's understand what we're measuring. Vega Dev Tooling provides several KPIs (Key Performance Indicators) that directly correlate with user-perceived fluidity and responsiveness.
 
+### Fluidity (Smoothness) KPIs
+
+These metrics measure how smooth (or "fluid") your app's animations, scrolling, and video playback appear.
+
+| Metric | What It Measures | Guideline |
+|--------|------------------|-----------|
+| UI Fluidity % | The percentage of frames successfully rendered during on-screen UI interactions. Represents overall smoothness during scrolling, navigation, and animations. | > 99% |
+| 3+ Consecutive Dropped Frames (UI) | The number of instances where your app drops 3 or more consecutive frames during UI interactions like scrolling and navigation. Causes noticeable stuttering. | Minimize |
+| 5+ Consecutive Dropped Frames (UI) | The number of instances where your app drops 5 or more consecutive frames during UI interactions. Causes significant disruption to the user experience. | 0 |
+| Video Fluidity % | The percentage of time video plays at its intended frame rate. Dropped frames during playback create visible artifacts and stuttering. | > 99% |
+| 3+ Consecutive Dropped Frames (Video) | Instances of 3 or more frames dropped in sequence during video playback. Causes noticeable playback stuttering. | Minimize |
+| 5+ Consecutive Dropped Frames (Video) | Instances of 5 or more frames dropped in sequence during video playback. Causes significant playback disruption. | Minimize |
+
 ### Responsiveness KPIs
 
 These metrics measure how quickly your app reacts to user input.
@@ -34,19 +47,6 @@ These metrics measure how quickly your app reacts to user input.
 | Time to Fully Drawn (TTFD) Cool Start | Measures the time from app launch to when the app is ready for user interaction. Requires implementing a fully drawn marker in your app to signal when essential components have loaded. | < 8.0s |
 | Time to Player Start | The time from when a user presses "Play" to when the media player instance is created. | < 200ms |
 | Player Start to First Video Frame | The time from when a user presses "Play" to when the first video frame is rendered on screen. | < 200ms |
-
-### Fluidity (Smoothness) KPIs
-
-These metrics measure how smooth (or "fluid") your app's animations, scrolling, and video playback appear.
-
-| Metric | What It Measures | Guideline |
-|--------|------------------|-----------|
-| UI Fluidity % | The percentage of frames successfully rendered during on-screen UI interactions. Represents overall smoothness during scrolling, navigation, and animations. | > 99% |
-| 3+ Consecutive Dropped Frames (UI) | The number of instances where your app drops 3 or more consecutive frames during UI interactions like scrolling and navigation. Causes noticeable stuttering. | Minimize |
-| 5+ Consecutive Dropped Frames (UI) | The number of instances where your app drops 5 or more consecutive frames during UI interactions. Causes significant disruption to the user experience. | 0 |
-| Video Fluidity % | The percentage of time video plays at its intended frame rate. Dropped frames during playback create visible artifacts and stuttering. | > 99% |
-| 3+ Consecutive Dropped Frames (Video) | Instances of 3 or more frames dropped in sequence during video playback. Causes noticeable playback stuttering. | Minimize |
-| 5+ Consecutive Dropped Frames (Video) | Instances of 5 or more frames dropped in sequence during video playback. Causes significant playback disruption. | Minimize |
 
 ## Getting Started with Vega Developer Tools
 

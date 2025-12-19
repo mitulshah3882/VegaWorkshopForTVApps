@@ -2,7 +2,7 @@
 
 ## Introduction
 
-In [Part 1](building-fluid-responsive-vega-apps-part1.md), we covered the key metrics for measuring fluidity and responsiveness. In [Part 2](building-fluid-responsive-vega-apps-part2.md), we identified performance issues in a degraded home screen implementation using the KPI Visualizer and Perfetto traces. Now let's fix those problems.
+In [Part 1](building-fluid-responsive-vega-apps-part1.md), we covered the key metrics for measuring fluidity and responsiveness. In [Part 2](building-fluid-responsive-vega-apps-part2.md), we identified performance issues in the home screen implementation using the KPI Visualizer and Perfetto traces. Now let's fix those problems.
 
 This article shows the optimized implementation and explains why it works.
 
