@@ -1,0 +1,95 @@
+/* Ember Modern Display Font Family */
+@font-face {
+  font-family: 'Ember Modern Display';
+  src: url('/assets/Ember Modern Display Fonts/WOFF/EmberModernDisplayStd-Regular.woff2') format('woff2'),
+       url('/assets/Ember Modern Display Fonts/TTF/EmberModernDisplayStd-Regular.ttf') format('truetype');
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'Ember Modern Display';
+  src: url('/assets/Ember Modern Display Fonts/WOFF/EmberModernDisplayStd-Bold.woff2') format('woff2'),
+       url('/assets/Ember Modern Display Fonts/TTF/EmberModernDisplayStd-Bold.ttf') format('truetype');
+  font-weight: 700;
+  font-style: normal;
+  font-display: swap;
+}
+
+:root {
+  --firetv-dark: #12181F;
+  --firetv-dark-alt: #232F3E;
+  --firetv-gray: #4F5965;
+  --firetv-light-gray: #E7E6E6;
+  --firetv-white: #FFFFFF;
+  --firetv-orange: #FC4C02;
+  --firetv-orange-dark: #B03401;
+  --firetv-peach: #FEC0A6;
+  --firetv-peach-light: #FFEDE6;
+  --chat-user: #2563eb;
+  --chat-ai: #374151;
+}
+
+.slidev-layout {
+  background-color: var(--firetv-dark-alt);
+  color: var(--firetv-white);
+  font-family: 'Ember Modern Display', ui-sans-serif, system-ui, sans-serif;
+}
+
+h1, h2, h3, h4, h5, h6,
+.slidev-layout h1, .slidev-layout h2, .slidev-layout h3 {
+  font-family: 'Ember Modern Display', ui-sans-serif, system-ui, sans-serif;
+  color: var(--firetv-white);
+}
+
+.slidev-layout h1 {
+  background: none;
+  -webkit-text-fill-color: var(--firetv-white);
+  color: var(--firetv-white);
+  display: inline-block;
+  padding-bottom: 0.5rem;
+  border-bottom: 4px solid rgba(252, 76, 2, 0.8);
+  margin-bottom: 2rem;
+}
+
+.slidev-layout a { color: var(--firetv-orange); }
+.slidev-layout a:hover { color: var(--firetv-peach); }
+
+.slidev-layout pre, .slidev-layout code {
+  background-color: var(--firetv-dark);
+}
+.slidev-layout :not(pre) > code {
+  background-color: var(--firetv-dark);
+  color: var(--firetv-peach);
+}
+
+.slidev-layout table th {
+  background-color: var(--firetv-dark);
+  color: var(--firetv-white);
+}
+.slidev-layout table td { border-color: var(--firetv-gray); }
+
+.slidev-layout blockquote {
+  border-left-color: var(--firetv-orange);
+  background-color: var(--firetv-dark);
+}
+
+.slidev-layout ::selection {
+  background-color: var(--firetv-orange);
+  color: var(--firetv-white);
+}
+
+.orange {
+  color: #FC4C02 !important;
+  -webkit-text-fill-color: #FC4C02 !important;
+}
+.vibe {
+  color: #FC4C02 !important;
+  -webkit-text-fill-color: #FC4C02 !important;
+}
+.white-text {
+  color: #FFFFFF !important;
+  -webkit-text-fill-color: #FFFFFF !important;
+  opacity: 1 !important;
+}
