@@ -52,52 +52,43 @@ mdc: true
 </style>
 
 ---
-clicks: 3
----
 
 # What is <span class="orange">VibeWriting</span>?
 
-<div class="text-sm opacity-60 mb-4">VibeCoding, but for written content. You steer, AI writes.</div>
-
-<ChatConversation :messages="vibeDemo" :step="$clicks + 1" />
-
-<div class="grid grid-cols-3 gap-3 mt-3" v-click="3">
-  <div class="bg-[#1a2332] rounded-lg p-3 text-center text-xs">
-    <div class="text-lg mb-1">📖</div>
-    <div class="text-orange font-bold">Reads your docs</div>
-    <div class="opacity-60">Internal wikis, APIs, external references</div>
-  </div>
-  <div class="bg-[#1a2332] rounded-lg p-3 text-center text-xs">
-    <div class="text-lg mb-1">⚡</div>
-    <div class="text-orange font-bold">Runs your tools</div>
-    <div class="opacity-60">CLI commands, tests, data analysis</div>
-  </div>
-  <div class="bg-[#1a2332] rounded-lg p-3 text-center text-xs">
-    <div class="text-lg mb-1">✍️</div>
-    <div class="text-orange font-bold">Writes with real data</div>
-    <div class="opacity-60">Not hypothetical, not hallucinated</div>
-  </div>
-</div>
-<div class="grid grid-cols-2 gap-3 mt-3 mx-auto max-w-[66%]" v-click="3">
-  <div class="bg-[#1a2332] rounded-lg p-3 text-center text-xs">
-    <div class="text-lg mb-1">🔍</div>
-    <div class="text-orange font-bold">Reviews its own work</div>
-    <div class="opacity-60">Catches inaccuracies against source data</div>
-  </div>
-  <div class="bg-[#1a2332] rounded-lg p-3 text-center text-xs">
-    <div class="text-lg mb-1">🧠</div>
-    <div class="text-orange font-bold">Learns your standards</div>
-    <div class="opacity-60">Steering docs and AGENTS.md keep it on track</div>
-  </div>
+<div class="text-2xl mt-12 mb-8 text-center leading-relaxed">
+  <span class="orange">VibeCoding</span>, but for written content.<br>
+  You steer. AI writes.
 </div>
 
-<script setup>
-const vibeDemo = [
-  { role: 'user', text: 'I need to write a technical article on [topic]. Here are my notes and some doc links. Do not make up fake data — we will test and generate real data as we go.' },
-  { role: 'tool', label: 'AI', text: '📖 Read internal docs · 🔍 Explored codebase · ⚡ Ran tools · 🔬 Analyzed results' },
-  { role: 'ai', text: 'Here is a draft with real code examples, real measurements, and citations from your docs. What would you like to change?' }
-]
-</script>
+<div class="grid grid-cols-3 gap-4 mt-6">
+  <div class="bg-[#1a2332] rounded-lg p-4 text-center" v-click>
+    <div class="text-2xl mb-2">📖</div>
+    <div class="text-orange font-bold mb-1">Reads your docs</div>
+    <div class="text-xs opacity-60">Internal wikis, APIs, external references</div>
+  </div>
+  <div class="bg-[#1a2332] rounded-lg p-4 text-center" v-click>
+    <div class="text-2xl mb-2">⚡</div>
+    <div class="text-orange font-bold mb-1">Runs your tools</div>
+    <div class="text-xs opacity-60">CLI commands, tests, data analysis</div>
+  </div>
+  <div class="bg-[#1a2332] rounded-lg p-4 text-center" v-click>
+    <div class="text-2xl mb-2">✍️</div>
+    <div class="text-orange font-bold mb-1">Writes with real data</div>
+    <div class="text-xs opacity-60">Not hypothetical, not hallucinated</div>
+  </div>
+</div>
+<div class="grid grid-cols-2 gap-4 mt-4 mx-auto max-w-[66%]">
+  <div class="bg-[#1a2332] rounded-lg p-4 text-center" v-click>
+    <div class="text-2xl mb-2">🔍</div>
+    <div class="text-orange font-bold mb-1">Reviews its own work</div>
+    <div class="text-xs opacity-60">Catches inaccuracies against source data</div>
+  </div>
+  <div class="bg-[#1a2332] rounded-lg p-4 text-center" v-click>
+    <div class="text-2xl mb-2">🧠</div>
+    <div class="text-orange font-bold mb-1">Use standards</div>
+    <div class="text-xs opacity-60">Steering docs and AGENTS.md keep it on track</div>
+  </div>
+</div>
 
 <style>
 .orange { color: #FC4C02 !important; -webkit-text-fill-color: #FC4C02 !important; }
@@ -152,7 +143,7 @@ h1 { border-bottom: none !important; }
 <div class="bg-[#1a2332] rounded-lg p-3 mt-3 text-xs">
   <div class="text-orange font-bold mb-2">Context & Steering</div>
   <div class="opacity-80 space-y-1">
-    <div>📄 react_native_for_vega_get_started.md (Vega steering doc) &nbsp;·&nbsp; 📦  VegaWorkshopForTVApps (sample app workspace)</div>
+    <div>📄 react_native_for_vega_get_started.md (Vega steering doc) &nbsp;·&nbsp; 📦 VegaWorkshopForTVApps (sample app workspace)</div>
     <div>📋 AGENTS.md (project context and goals)</div>
   </div>
 </div>
@@ -168,69 +159,73 @@ clicks: 5
 
 # Phase 1: <span class="orange">Setting Direction</span>
 
-<div class="text-sm opacity-70 mb-3">Give AI a mission brief, not just "write an article"</div>
+<div class="text-sm opacity-70 mb-3">Give AI a mission brief with your docs, links, and constraints</div>
 
-<ChatConversation :messages="phase1Messages" :step="$clicks + 1" />
+<ChatConversation :compact="true" :messages="phase1aMessages" :step="$clicks + 1" />
 
-<div class="mt-2 text-xs opacity-50" v-click="5">
-  💡 AI asked 5 clarifying questions before writing a single word. The answers shaped everything that followed.
+<div class="mt-2 text-sm text-orange font-bold" v-click="5">
+  💡 Feed AI everything upfront: your directive, internal docs, strategy docs, and constraints. The more context, the better the first draft.
 </div>
 
 <script setup>
-const phase1Messages = [
-  { role: 'user', text: 'I need to write an article for 3P Fire TV developers. The subject is: <em>"a blog about building fluid and responsive apps by using Vega Developer Tools"</em> covering input key latency, consecutive frame drops, TTFVF, and Perfetto integration. Here are 5 doc URLs and an internal strategy doc. Ask me any questions.' },
-  { role: 'ai', text: '1. Use the sample app in this workspace or reference GitHub?<br>2. Audience technical level?<br>3. Article length preference?<br>4. Playback KPIs are "In Progress" — include them?<br>5. Start fresh or build on existing doc?' },
-  { role: 'user', text: 'Use the sample app here. 200-300 level. Start fresh. Skip playback KPIs — <strong>do not make up fake data, we will test and generate real data as we go.</strong> I also want examples where we intentionally degrade KPIs and then fix them as part of the article.' },
-  { role: 'tool', label: 'Kiro', text: '🔍 Searched workspace — exploring sample app structure, components, screens...' },
-  { role: 'ai', text: 'Got it. Focusing on fluidity and responsiveness with real degraded vs optimized examples. Exploring the codebase now...' }
+const phase1aMessages = [
+  { role: 'user', text: 'I need to write an article for 3P Fire TV developers. Subject: <em>"building fluid and responsive apps using Vega Developer Tools."</em> Here are 5 internal doc URLs (not yet public), an internal strategy doc, and a sample app workspace. <strong>Do not make up fake data — we will test and generate real data as we go.</strong> Any questions?'},
+  { role: 'tool', label: 'ReadInternalWebsites', text: '📖 .../measure-app-kpis.html · .../fluidity-foreground.html · .../best_practices.html<br>📄 Vega Apps Performance.md (internal strategy doc)' },
+  { role: 'ai', text: 'Before I start drafting, a few questions:<br>1. Use the sample app in this workspace or reference GitHub?<br>2. Audience technical level?<br>3. Playback KPIs are "In Progress" — include them?<br>4. Start fresh or build on existing doc?' },
+  { role: 'user', text: 'Sample app in this workspace. 200-300 level. Start fresh. Skip playback KPIs. I also want examples where we intentionally degrade KPIs and then fix them.' },
+  { role: 'tool', label: 'Kiro', text: '🔍 Searched workspace — exploring sample app structure, components, screens...' }
 ]
 </script>
 
 <style>
 .orange { color: #FC4C02 !important; -webkit-text-fill-color: #FC4C02 !important; }
+.text-orange { color: #FC4C02; }
 </style>
 
 ---
-clicks: 6
+clicks: 4
 ---
 
-# Phase 2: <span class="orange">AI Reads Your Docs</span>
+# Phase 1b: <span class="orange">AI Pulls in References</span>
 
-<div class="text-sm opacity-70 mb-3">I fed in yet-to-be-published documentation that needed to be referenced in the article</div>
+<div class="text-sm opacity-70 mb-3">AI used MCP tools to read docs and external references as the article took shape</div>
 
-<ChatConversation :compact="true" :messages="phase2Messages" :step="$clicks + 1" />
+<ChatConversation :compact="true" :messages="phase1bMessages" :step="$clicks + 1" />
 
-<div class="mt-2 text-xs opacity-50" v-click="6">
-  💡 MCP tools let AI ingest internal docs, external references, and cross-check accuracy — without copy-pasting.
+<div class="mt-2 text-sm text-orange font-bold" v-click="4">
+  💡 MCP tools let AI ingest internal docs, external references, and cross-check accuracy — no copy-pasting needed.
 </div>
 
 <script setup>
-const phase2Messages = [
-  { role: 'user', text: 'Here is an internal strategy doc on our performance gaps and KPI roadmap. Also read each Vega doc below for KPI definitions. Use ReadInternalWebsites — these docs are not yet public.' },
-  { role: 'tool', label: 'ReadInternalWebsites', text: '📖 .../measure-app-kpis.html · .../fluidity-foreground.html<br>📄 Vega Apps Performance.md (internal strategy doc)<br><em>+ more docs referenced throughout the conversation</em>' },
-  { role: 'ai', text: 'Found the official metrics. Two different guidelines:<br>• <strong>App Event Response Time - Focus</strong>: &lt; 200ms<br>• <strong>Key Pressed/Released Latency</strong>: &lt; 100ms' },
+const phase1bMessages = [
   { role: 'user', text: 'PM recommended framing the intro based on the Apple WWDC 2018 talk on Designing Fluid Interfaces.' },
   { role: 'tool', label: 'fetch', text: '🌐 developer.apple.com/videos/play/wwdc2018/803/ (transcript)' },
-  { role: 'ai', text: 'Key insight: interfaces should feel like an extension of your mind. Here are 3 intro options incorporating that framing...' }
+  { role: 'ai', text: 'Key insight: interfaces should feel like an extension of your mind. Here are 3 intro options incorporating that framing...' },
+  { role: 'user', text: 'Have you verified the 200ms vs 100ms guidelines are correct everywhere in the article? Check the official docs again.' },
 ]
 </script>
 
 <style>
 .orange { color: #FC4C02 !important; -webkit-text-fill-color: #FC4C02 !important; }
+.text-orange { color: #FC4C02; }
 </style>
 
 ---
 clicks: 8
 ---
 
-# Phase 3: <span class="orange">Iterating Together</span>
+# Phase 2: <span class="orange">Iterating Together</span>
 
 <div class="text-sm opacity-70 mb-3">PM feedback, scope changes, and structural decisions through conversation</div>
 
-<ChatConversation :compact="true" :messages="phase3Messages" :step="$clicks + 1" />
+<ChatConversation :compact="true" :messages="phase2Messages" :step="$clicks + 1" />
+
+<div class="mt-2 text-sm text-orange font-bold" v-click="8">
+  💡 Iterate, don't one-shot. The final 3-part structure was not in the original plan — it evolved through conversation.
+</div>
 
 <script setup>
-const phase3Messages = [
+const phase2Messages = [
   { role: 'user', text: 'PM feedback: "Would suggest categorizing the metrics under responsiveness and smoothness. Because we started with that."' },
   { role: 'ai', text: 'Here is what the section would look like reorganized under Responsiveness and Fluidity categories...' },
   { role: 'user', text: 'Anywhere in the article where you have used hypothetical results or numbers, please mark it as TODO so I know to redo tests later.' },
@@ -242,23 +237,20 @@ const phase3Messages = [
 ]
 </script>
 
-<div class="mt-2 text-xs opacity-50" v-click="8">
-  💡 Iterate, don't one-shot. The final 3-part structure was not in the original plan — it evolved through PM feedback, scope changes, and conversation.
-</div>
-
 <style>
 .orange { color: #FC4C02 !important; -webkit-text-fill-color: #FC4C02 !important; }
+.text-orange { color: #FC4C02; }
 </style>
 
 ---
 clicks: 3
 ---
 
-# Phase 3b: <span class="orange">You Are the Expert</span>
+# Phase 2b: <span class="orange">You Are the Expert</span>
 
 <div class="text-sm opacity-70 mb-3">AI defers to your domain knowledge when it matters</div>
 
-<ChatConversation :compact="true" :messages="phase3bMessages" :step="$clicks + 1" />
+<ChatConversation :compact="true" :messages="phase2bMessages" :step="$clicks + 1" />
 
 <div class="grid grid-cols-2 gap-4 mt-3" v-click="3">
   <div class="bg-[#1a2332] rounded-lg p-3 text-xs">
@@ -282,7 +274,7 @@ clicks: 3
 </div>
 
 <script setup>
-const phase3bMessages = [
+const phase2bMessages = [
   { role: 'ai', text: 'I recommend <strong>FlashList</strong> over Carousel. It aligns with the official best practices doc, is system-bundled, and has a simpler API.<br><br>A) Change to FlashList &nbsp; B) Keep Carousel 3.0.0 &nbsp; C) Show both' },
   { role: 'user', text: 'Keep Carousel with 3.0.0 API. It has native-level recycling and built-in D-pad focus management that matters for TV.' },
   { role: 'ai', text: 'Good call. Carousel is the right choice for TV content rows. Updating to 3.0.0 API...' }
@@ -297,18 +289,18 @@ const phase3bMessages = [
 clicks: 5
 ---
 
-# Phase 4a: <span class="orange">Creating Degraded Examples</span>
+# Phase 3a: <span class="orange">Creating Degraded Examples</span>
 
 <div class="text-sm opacity-70 mb-3">The back-and-forth of building realistic anti-pattern code</div>
 
-<ChatConversation :compact="true" :messages="phase4aMessages" :step="$clicks + 1" />
+<ChatConversation :compact="true" :messages="phase3aMessages" :step="$clicks + 1" />
 
-<div class="mt-3 text-xs opacity-50" v-click="5">
+<div class="mt-2 text-sm text-orange font-bold" v-click="5">
   💡 AI read the best practices docs via MCP to find real anti-patterns, then we iterated until the examples were realistic but measurable.
 </div>
 
 <script setup>
-const phase4aMessages = [
+const phase3aMessages = [
   { role: 'user', text: 'Help create a degraded example in the app. We will measure the KPIs, then apply the fix and re-measure. Here are a few internal doc links on common anti-patterns. Use ReadInternalWebsites.' },
   { role: 'tool', label: 'ReadInternalWebsites', text: '📖 Read: faq.html, js-thread-perf.html, monitor-cpu-usage.html, react-devtools.html, investigate-component-re-render.html' },
   { role: 'ai', text: 'Created <code>HomeScreenDegraded.tsx</code>: FlatList without optimization, 50ms blocking in focus handlers, non-native animations, missing React.memo' },
@@ -319,17 +311,18 @@ const phase4aMessages = [
 
 <style>
 .orange { color: #FC4C02 !important; -webkit-text-fill-color: #FC4C02 !important; }
+.text-orange { color: #FC4C02; }
 </style>
 
 ---
 clicks: 4
 ---
 
-# Phase 4b: <span class="orange">Testing on Real Hardware</span>
+# Phase 3b: <span class="orange">Testing on Real Hardware</span>
 
 <div class="text-sm opacity-70 mb-2">Running KPI Visualizer on a Fire TV device and iterating on results</div>
 
-<ChatConversation :compact="true" :messages="phase4bMessages" :step="$clicks + 1" />
+<ChatConversation :compact="true" :messages="phase3bMessages" :step="$clicks + 1" />
 
 <div class="mt-1 bg-[#1a2332] rounded-lg p-2" v-click="4">
   <table class="text-xs w-full">
@@ -351,7 +344,7 @@ clicks: 4
 </div>
 
 <script setup>
-const phase4bMessages = [
+const phase3bMessages = [
   { role: 'user', text: 'Built and deployed the degraded version to Fire TV. Ready for the test.' },
   { role: 'tool', label: 'Kiro CLI', text: '$ vega exec perf kpi-visualizer --kpi ui-fluidity --iterations 3' },
   { role: 'user', text: 'Results were not as expected. Rebuilt with stronger degradation. Ready to go.' },
@@ -368,18 +361,18 @@ const phase4bMessages = [
 clicks: 5
 ---
 
-# Phase 4c: <span class="orange">Perfetto Trace Analysis</span>
+# Phase 3c: <span class="orange">Perfetto Trace Analysis</span>
 
 <div class="text-sm opacity-70 mb-3">AI used MCP tools to query actual Perfetto trace data</div>
 
-<ChatConversation :compact="true" :messages="phase4cMessages" :step="$clicks + 1" />
+<ChatConversation :compact="true" :messages="phase3cMessages" :step="$clicks + 1" />
 
-<div class="mt-3 text-xs opacity-50" v-click="5">
-  💡 AI correlated specific code (simulateBlockingWork(50)) to exact trace slices (UIManagerBinding::dispatchEvent at 52.66ms).
+<div class="mt-2 text-sm text-orange font-bold" v-click="5">
+  💡 AI correlated specific code to exact trace slices — that level of detail went straight into the published articles.
 </div>
 
 <script setup>
-const phase4cMessages = [
+const phase3cMessages = [
   { role: 'user', text: 'Perfetto traces are in the output directory. Analyze them and update the articles with what you find.' },
   { role: 'tool', label: 'analyze_perfetto_traces', text: '🔬 Queried UIManagerBinding::dispatchEvent slices across 3 iterations' },
   { role: 'ai', text: '21 focus events at ~50ms = <code>simulateBlockingWork(50)</code>. 4 blur events at ~22ms = <code>simulateBlockingWork(20)</code>. Max frame: 62.94ms ≈ 4 dropped frames.' },
@@ -390,13 +383,14 @@ const phase4cMessages = [
 
 <style>
 .orange { color: #FC4C02 !important; -webkit-text-fill-color: #FC4C02 !important; }
+.text-orange { color: #FC4C02; }
 </style>
 
 ---
 clicks: 5
 ---
 
-# Phase 4d: <span class="orange">Perfetto Deep Dive</span>
+# Phase 3d: <span class="orange">Perfetto Deep Dive</span>
 
 <div class="text-sm opacity-70 mb-3">What AI found in the traces and wrote into the articles</div>
 
@@ -426,30 +420,31 @@ clicks: 5
   </div>
 </div>
 
-<div class="mt-3 text-xs opacity-50" v-click="5">
-  💡 This level of detail went straight into the published articles — readers can reproduce the exact same analysis.
+<div class="mt-3 text-sm text-orange font-bold" v-click="5">
+  💡 Readers can reproduce this exact analysis themselves using the sample app and Vega Dev Tools.
 </div>
 
 <style>
 .orange { color: #FC4C02 !important; -webkit-text-fill-color: #FC4C02 !important; }
+.text-orange { color: #FC4C02; }
 </style>
 
 ---
 clicks: 4
 ---
 
-# Phase 5: <span class="orange">AI Reviews Its Own Work</span>
+# Phase 4: <span class="orange">AI Reviews Its Own Work</span>
 
 <div class="text-sm opacity-70 mb-3">7 trace analysis calls to verify every claim in the articles</div>
 
-<ChatConversation :compact="true" :messages="phase5Messages" :step="$clicks + 1" />
+<ChatConversation :compact="true" :messages="phase4Messages" :step="$clicks + 1" />
 
-<div class="mt-3 text-xs opacity-50" v-click="4">
+<div class="mt-2 text-sm text-orange font-bold" v-click="4">
   💡 AI caught its own inaccuracies. The human-AI collaboration kept the content honest.
 </div>
 
 <script setup>
-const phase5Messages = [
+const phase4Messages = [
   { role: 'user', text: 'Do a comprehensive review. Check all 3 articles for consistency and accuracy against the actual test data.' },
   { role: 'tool', label: 'analyze_perfetto_traces', text: '🔬 × 7 calls — re-reading KPI reports and re-querying trace data for every claim' },
   { role: 'ai', text: '<strong>Issues found:</strong><br>• Part 3 claims "0 dropped frames" but data shows 18<br>• Max focus response mismatch between KPI report and trace<br>• Need to acknowledge remaining dropped frames honestly' },
@@ -459,6 +454,7 @@ const phase5Messages = [
 
 <style>
 .orange { color: #FC4C02 !important; -webkit-text-fill-color: #FC4C02 !important; }
+.text-orange { color: #FC4C02; }
 </style>
 
 ---
